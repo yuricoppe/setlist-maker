@@ -1,6 +1,6 @@
 # Montar a Setlist e levar para o palco
 
-Spec escrita em 2026-12-29. Issue pai: (preenchido por to-tickets). Origem: sessão de grill de 2026-12-29, ideias I-01 a I-05, I-07, I-11 e I-12.
+Spec escrita em 2026-12-29. Issue pai: [#2](https://github.com/yuricoppe/setlist-maker/issues/2). Origem: sessão de grill de 2026-12-29, ideias I-01 a I-05, I-07, I-11 e I-12.
 
 ## Problema
 
@@ -39,7 +39,7 @@ A persona é sempre quem organiza o show, salvo indicação.
 
 ## UX
 
-**Origem do design:** nenhuma
+**Origem do design:** nenhuma ainda; sai da direção de design ([#6](https://github.com/yuricoppe/setlist-maker/issues/6)). Referência do dono: o app Clear, pelos gestos e pela cor que muda com a posição na lista. [dono: 2026-12-29]
 
 **Fluxos:** [F1, F2, F3 e F4](../ux/flows.md).
 
@@ -61,6 +61,8 @@ A persona é sempre quem organiza o show, salvo indicação.
 | Mover para a posição | padrão, erro (fora do intervalo de posições) | a desenhar |
 | Aviso de desfazer | visível, ausente | a desenhar |
 | Aviso de não salvo | visível, ausente | a desenhar |
+| Aviso de dados ilegíveis | visível, ausente | a desenhar |
+| Aviso de **Setlist** apagada em outra aba | visível, ausente | a desenhar |
 | Minhas setlists | vazia, com itens, muitos itens, nome longo | a desenhar |
 | **Folha de palco** | uma página, duas ou mais, nome longo, com e sem **Anotação** | a desenhar |
 
@@ -80,7 +82,8 @@ Não há estado de carregamento: os dados são lidos do próprio aparelho. [ADR 
 - **Total parcial que já passa:** mostra "Passa", sem "até", porque só pode piorar.
 - **Duas abas:** a outra se atualiza sozinha e vale a última gravação.
 - **Armazenamento cheio ou bloqueado:** aviso persistente; a edição continua.
-- **Dados gravados que não dá para ler:** não são sobrescritos em silêncio. [ADR 0002]
+- **Dados gravados que não dá para ler:** o app avisa, mantém os dados intactos e oferece baixá-los ou começar do zero. [ADR 0002] [dono: 2026-12-29]
+- **Setlist aberta apagada em outra aba:** o app avisa e oferece restaurar ou ir para Minhas setlists. [dono: 2026-12-29]
 - **Sem internet:** tudo funciona depois da primeira visita, sem aviso.
 
 **Acessibilidade:**
@@ -147,8 +150,5 @@ Botões só com ícone, com nome acessível e dica: alça, "Mover *Nome*"; menu,
 
 ## Notas
 
-- **Em aberto:** a mesma **Setlist** pode ter sido apagada em outra aba enquanto está aberta. O que a pessoa vê?
-- **Em aberto:** quando os dados gravados não dá para ler, o que a tela mostra?
-- **Em aberto:** faltam os textos dos botões da **Conferência** e de "Mover para a posição…", do erro de posição inválida, da lista vazia em Minhas setlists e dos anúncios de adicionar, desfazer e copiar.
 - **Em aberto:** o arrasto do React Aria com o dedo não foi testado; o protótipo confere. [ADR 0001]
 - **Não verificado:** a regra do Safari que apaga os dados de um site depois de 7 dias sem interação veio de memória, sem fonte. Ela pesou na decisão de só avisar.

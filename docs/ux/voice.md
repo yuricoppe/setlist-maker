@@ -27,4 +27,10 @@ Textos finais [dono: 2026-12-29]:
 | Apagou | "*Nome* saiu da setlist." e o botão "Desfazer" |
 | Sem salvar | "Suas mudanças não estão sendo salvas neste aparelho. Copie a setlist como texto para não perder." |
 | Cópia recusada | "O navegador não deixou copiar. Selecione o texto abaixo." |
+| **Conferência** | "Adicionar 15 músicas" e "Cancelar" |
+| Mover para a posição | "Mover" e "Cancelar"; erro: "Escolha uma posição de 1 a 15." |
+| Minhas setlists vazia | "Nenhuma setlist por aqui." e "Nova setlist" |
+| Anúncios | "*Nome* adicionada, posição 3 de 15", "*Nome* voltou para a setlist", "Setlist copiada" |
+| **Setlist** apagada em outra aba | "Esta setlist foi apagada em outra aba.", "Restaurar" e "Minhas setlists" |
+| Dados que não dá para ler | "Não consegui abrir suas setlists salvas.", "Baixar os dados" e "Começar do zero" |
 | Aviso dos dados | "Suas setlists ficam só neste aparelho." |

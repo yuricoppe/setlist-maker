@@ -2,7 +2,7 @@
 
 ## F1 - Montar a Setlist [job: J1]
 
-Estados: Vazia, Editando, Conferindo, Desfazer disponível, Sem salvar
+Estados: Vazia, Editando, Conferindo, Desfazer disponível, Sem salvar, Dados ilegíveis, Apagada em outra aba
 
 | De | Evento | Para | O que a tela mostra |
 | --- | --- | --- | --- |
@@ -18,6 +18,11 @@ Estados: Vazia, Editando, Conferindo, Desfazer disponível, Sem salvar
 | Desfazer disponível | faz outra ação ou dispensa o aviso | Editando | o aviso de desfazer sai |
 | qualquer um | falha ao salvar | Sem salvar | aviso persistente e a opção de copiar como texto; a edição continua |
 | Sem salvar | volta a salvar | Editando | o aviso sai |
+| (volta ao app) | os dados gravados não dá para ler | Dados ilegíveis | o aviso, com os dados intactos, baixar os dados ou começar do zero |
+| Dados ilegíveis | começa do zero | Vazia | uma **Setlist** vazia |
+| Editando | a **Setlist** é apagada em outra aba | Apagada em outra aba | o aviso, com restaurar ou ir para Minhas setlists |
+| Apagada em outra aba | restaura | Editando | a **Setlist** de volta |
+| Apagada em outra aba | vai para Minhas setlists | F4:Lista de setlists | as outras **Setlists** |
 
 Decisões:
 
@@ -109,6 +114,6 @@ Casos de borda considerados: nenhuma **Setlist** depois de apagar a última, mui
 
 | Tela | Para que serve | Fluxos | Estados | Origem do design |
 | --- | --- | --- | --- | --- |
-| Setlist aberta | montar, reordenar e conferir o tempo | F1, F2, F3 | Vazia, Editando, Conferindo, Arrastando, Escolhendo posição, Desfazer disponível, Sem salvar, Copiado, Falha ao copiar | nenhuma |
+| Setlist aberta | montar, reordenar e conferir o tempo | F1, F2, F3 | Vazia, Editando, Conferindo, Arrastando, Escolhendo posição, Desfazer disponível, Sem salvar, Dados ilegíveis, Apagada em outra aba, Copiado, Falha ao copiar | nenhuma |
 | Minhas setlists | abrir, criar, duplicar e apagar | F4 | Lista de setlists, Desfazer disponível | nenhuma |
 | Folha de palco | prévia e impressão em A4 | F3 | Prévia | nenhuma |
