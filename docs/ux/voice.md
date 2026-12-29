@@ -13,4 +13,18 @@ Direto e informal, como um colega de banda organizado: trata por "você", usa fr
 - **Conferência da lista colada:** "15 músicas encontradas, 3 sem duração". [dono: 2026-12-29]
 - **Setlist nova:** "Setlist sem nome". [dono: 2026-12-29]
 
-> Pendente (to-spec): quais os textos finais de botões, erros, estados vazios e avisos?
+Textos finais [dono: 2026-12-29]:
+
+| Onde | Texto |
+| --- | --- |
+| Lista vazia | "Sua setlist começa aqui. Digite a primeira música ou cole a lista que você já tem." |
+| Sem **Tempo do show** | "Quanto tempo vocês têm de show?" |
+| Botões | "Adicionar", "Colar lista", "Folha de palco", "Copiar como texto", "Imprimir" |
+| Menu da **Música** | "Editar", "Subir", "Descer", "Mover para a posição…", "Apagar" |
+| **Música** sem duração | "sem duração" |
+| Duração inválida | "Não entendi essa duração. Tente assim: 3:45." |
+| Colagem sem **Músicas** | "Não achei nenhuma música. Cole uma por linha." |
+| Apagou | "*Nome* saiu da setlist." e o botão "Desfazer" |
+| Sem salvar | "Suas mudanças não estão sendo salvas neste aparelho. Copie a setlist como texto para não perder." |
+| Cópia recusada | "O navegador não deixou copiar. Selecione o texto abaixo." |
+| Aviso dos dados | "Suas setlists ficam só neste aparelho." |

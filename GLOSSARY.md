@@ -35,3 +35,7 @@ _Evitar_: tempo total
 **Folha de palco**:
 A **Setlist** impressa em A4, para a banda ler durante o **Show**.
 _Evitar_: impressão, PDF
+
+**Conferência**:
+O passo entre colar uma lista e as **Músicas** entrarem na **Setlist**, em que a pessoa vê o que foi encontrado.
+_Evitar_: importação, revisão

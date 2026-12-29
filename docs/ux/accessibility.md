@@ -11,12 +11,16 @@ Toque, mouse e teclado completo; VoiceOver no iPhone e no Mac; NVDA no Windows; 
 ## Padrões de interação
 
 - **Reordenar:** subir, descer e mover para uma posição dispensam o arrasto, e cada movimento é anunciado ("Música X, posição 3 de 15"). [dono: 2026-12-29]
-
-> Pendente (to-spec): que padrão das WAI-ARIA Authoring Practices cada componente complexo segue?
+- **Alça:** botão; Enter pega, setas movem, Enter solta, Esc cancela. [dono: 2026-12-29]
+- **Menu da Música:** Menu Button. [dono: 2026-12-29]
+- **Conferência e "Mover para a posição…":** Dialog (Modal). [dono: 2026-12-29]
+- **Resultado do tempo:** anunciado depois de cada mudança, sem interromper. [dono: 2026-12-29]
 
 ## Tarefas principais
 
-> Pendente (to-spec): como quem usa teclado, leitor de tela ou ampliação completa cada tarefa principal?
+- **Teclado:** digita o nome, Tab, duração, Enter, e o foco volta ao nome. Reordena pela alça ou pelo menu. [dono: 2026-12-29]
+- **Leitor de tela:** ouve a **Música** adicionada com posição e tempo, cada movimento e o resultado de desfazer. [dono: 2026-12-29]
+- **Ampliação a 200%:** uma coluna, sem rolagem horizontal, com o tempo visível sem cobrir a **Música** em edição. [dono: 2026-12-29]
 
 ## Definição de pronto de UX
 

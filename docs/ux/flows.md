@@ -52,7 +52,7 @@ Decisões:
 - Três caminhos: arrastar por uma alça, subir ou descer uma posição, e mover para uma posição escolhida. Os dois últimos dispensam o arrasto. [dono: 2026-12-29]
 - Cada movimento é anunciado: "Música X, posição 3 de 15". [dono: 2026-12-29]
 
-> Pendente (to-spec): o que fica sempre visível em cada **Música** e o que vai para um menu?
+- Em cada **Música** ficam sempre visíveis alça, número, nome, duração e o botão de menu; a **Anotação**, só quando existe. Editar, subir, descer, mover para uma posição e apagar ficam no menu. [dono: 2026-12-29]
 
 Casos de borda considerados: uma **Música** só, primeira e última posição, lista mais longa que a tela.
 

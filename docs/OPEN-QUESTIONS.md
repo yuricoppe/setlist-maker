@@ -15,3 +15,4 @@ Nenhuma.
 ## Em aberto
 
 - Ligar o repositório à Vercel. Espera o ticket da stack, porque ainda não há código para publicar; bloqueia os previews por pull request.
+- O que a pessoa vê quando a **Setlist** aberta é apagada em outra aba, e quando os dados gravados não dá para ler? Bloqueia a slice que grava os dados.
