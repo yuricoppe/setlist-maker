@@ -6,15 +6,17 @@ WCAG 2.2 AA, pela regra 17 do [`AGENTS.md`](../../AGENTS.md).
 
 ## Tecnologias assistivas e formas de entrada
 
-> Pendente: quais tecnologias assistivas e formas de entrada o produto suporta?
+Toque, mouse e teclado completo; VoiceOver no iPhone e no Mac; NVDA no Windows; zoom de 200% e texto ampliado. [dono: 2026-12-29]
 
 ## Padrões de interação
 
-> Pendente: que padrão das WAI-ARIA Authoring Practices cada componente complexo segue, incluindo reordenar sem arrastar?
+- **Reordenar:** subir, descer e mover para uma posição dispensam o arrasto, e cada movimento é anunciado ("Música X, posição 3 de 15"). [dono: 2026-12-29]
+
+> Pendente (to-spec): que padrão das WAI-ARIA Authoring Practices cada componente complexo segue?
 
 ## Tarefas principais
 
-> Pendente: como quem usa teclado, leitor de tela ou ampliação completa cada tarefa principal?
+> Pendente (to-spec): como quem usa teclado, leitor de tela ou ampliação completa cada tarefa principal?
 
 ## Definição de pronto de UX
 
