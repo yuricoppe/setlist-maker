@@ -1,17 +1,22 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
+import { flushSync } from 'react-dom';
 import { Button, GridList, GridListItem, useDragAndDrop } from 'react-aria-components';
 import { useRowGestures, usePull } from './gestures';
 import { lerp, mmss, STATES, useSetlist, type Row, type Setlist, type StateKey } from './model';
 import { Actions, asText, Back, Composer, Dialogs, EditForm, Empty, Grip, Handle, Interval, Name, Notices, RowMenu, Sheet, ShowTime, Tip, Total, VIcon, type P, type Ui } from './parts';
 import ramps from './ramps.json';
 
-const NAMES = { A: 'Cartaz quente', B: 'Fita do tempo', C: 'Letreiro' } as const;
+const NAMES = { D: 'Fita do tempo 2', A: 'Cartaz quente', B: 'Fita do tempo', C: 'Letreiro' } as const;
 type V = keyof typeof NAMES;
 const PASTE = '*Sexta no bar*\n1. Abertura 2:15\n2. Noite de Neon 3:42\n3. Asfalto Quente 3.18 capo na 2\n4. Blink 182\n5. Maré 3:46\n6. Quarto 345';
 const color = (v: V, r: Row) => lerp(ramps[v].stops, r.heat);
 
 type RP = P & { r: Row };
 const Text = ({ r }: { r: Row }) => <><span className="n" aria-hidden>{r.i + 1}</span><span className="t"><span className="song">{r.song.name}</span>{r.song.note && <span className="note">{r.song.note}</span>}</span><span className={r.song.dur === undefined ? 'd none' : 'd'}>{r.song.dur === undefined ? 'sem duração' : mmss(r.song.dur)}</span></>;
+/** v2: when a Música starts (clock, 0h06) never looks like how long it is (3:42 min). */
+const hhmm = (s: number) => { const m = Math.floor(s / 60); return `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}`; };
+const Clock = () => <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden><circle cx="8" cy="8" r="6.6" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M8 4.4V8l2.6 1.6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+const Text2 = ({ r }: { r: Row }) => <><span className="at"><Clock /><span className="sr">Começa em </span>{hhmm(r.start)}</span><span className="t"><span className="song">{r.song.name}</span>{r.song.note && <span className="note">{r.song.note}</span>}</span><span className={r.song.dur === undefined ? 'd none' : 'd'}>{r.song.dur === undefined ? 'sem duração' : <>{mmss(r.song.dur)}<small> min</small></>}</span></>;
 const Under = () => <><span className="under l" aria-hidden>Editar</span><span className="under r" aria-hidden>Apagar</span></>;
 const tapEdit = (ui: Ui, id: string) => (e: React.MouseEvent) => { if (!(e.target as HTMLElement).closest('button,input,form')) ui.setEdit(id); };
 
@@ -21,7 +26,7 @@ function Band({ r, s, ui, v, style }: RP & { v: V; style?: React.CSSProperties }
   return (
     <li ref={ref} data-song={r.song.id} className="row" data-mode={mode} data-over={r.over || undefined} style={{ ...style, ['--c' as string]: r.over ? '#000' : color(v, r) }}>
       <Under />
-      {editing ? <div className="face"><EditForm {...{ r, s, ui }} /></div> : <div className="face" onClick={tapEdit(ui, r.song.id)}><Text r={r} /><Handle r={r} s={s} /><RowMenu {...{ r, s, ui }} /></div>}
+      {editing ? <div className="face"><EditForm {...{ r, s, ui }} /></div> : <div className="face" onClick={tapEdit(ui, r.song.id)}>{v === 'D' ? <Text2 r={r} /> : <Text r={r} />}<Handle r={r} s={s} /><RowMenu {...{ r, s, ui }} /></div>}
     </li>
   );
 }
@@ -58,6 +63,30 @@ function VariantB({ s, ui, state }: P & { state: StateKey }) {
       <Band key={r.song.id} {...{ r, s, ui }} v="B" style={{ minHeight: Math.max(44, (r.song.dur ?? 0) * k), ['--at' as string]: `"${mmss(r.start)}"` }} />)}</ol> : <Empty ui={ui} />}</div>
     <Notices {...{ s, ui, state }} />
     <div className="dock"><div className="sum"><Verdict s={s} big /><p className="facts"><Total s={s} />{s.limit !== undefined && ' de '}<ShowTime s={s} /><Interval s={s} /></p></div><Composer {...{ s, ui }} /><Actions {...{ s, ui }} /></div>
+  </div>);
+}
+
+/** D, Fita do tempo 2: B after the owner's round. Full-bleed touching bands with the start time inside, so the whole line moves; A's headline on top; adding opens at the end of the list. */
+function VariantD({ s, ui, state }: P & { state: StateKey }) {
+  const [open, setOpen] = useState(ui.error || !s.songs.length); const k = 15 / 60; const ref = useRef<HTMLDivElement>(null); const btn = useRef<HTMLButtonElement>(null);
+  const px = usePull(ref, () => { flushSync(() => { setOpen(false); ui.setToTop(true); }); s.act.gesture('criar'); document.querySelector<HTMLInputElement>('[data-composer]')?.focus(); });
+  const toEnd = () => { const e = ref.current; if (e) e.scrollTop = e.scrollHeight; };
+  const toggle = () => { const next = !open; flushSync(() => { setOpen(next); ui.setToTop(false); }); if (next) { document.querySelector<HTMLInputElement>('[data-composer]')?.focus(); toEnd(); } };
+  const n = useRef(s.songs.length); useEffect(() => { if (open && s.songs.length > n.current) toEnd(); n.current = s.songs.length; }, [s.songs.length, open]);
+  useEffect(() => { if (ui.error) toEnd(); }, []);
+  return (<div className="col">
+    <header className="top"><div className="bar"><Back ui={ui} /><Name s={s} /></div>
+      <Verdict s={s} big /><p className="facts"><Total s={s} />{s.limit !== undefined && ' de '}<ShowTime s={s} /><Interval s={s} /></p></header>
+    <Notices {...{ s, ui, state }} />
+    <div className="scroll" ref={ref}><Pull px={px} />
+      {ui.toTop && <div className="adder" onKeyDown={(e) => e.key === 'Escape' && ui.setToTop(false)}><Composer {...{ s, ui }} onDone={() => setTimeout(() => document.querySelector<HTMLElement>('[data-more]')?.focus())} /><button className="toggle" onClick={() => ui.setToTop(false)}>Fechar</button></div>}
+      {s.songs.length ? <ol className="list" aria-label="Músicas">{withCut(s, (r) =>
+        <Band key={r.song.id} {...{ r, s, ui }} v="D" style={{ ['--h' as string]: `${Math.max(48, ((r.song.dur ?? 0) + (r.i < s.songs.length - 1 ? s.gap : 0)) * k)}px` }} />)}</ol> : <Empty ui={ui} />}
+      {!ui.toTop && <div className="adder" onKeyDown={(e) => { if (e.key === 'Escape' && open && s.songs.length) { setOpen(false); btn.current?.focus(); } }}>
+        {open && <div id="adder"><Composer {...{ s, ui }} /></div>}
+        {s.songs.length > 0 && <button ref={btn} className="toggle" aria-expanded={open} aria-controls={open ? 'adder' : undefined} onClick={toggle}>{open ? 'Fechar' : <><span aria-hidden>+</span>Adicionar música</>}</button>}</div>}
+    </div>
+    <Actions {...{ s, ui }} />
   </div>);
 }
 
@@ -106,7 +135,7 @@ function Screen({ v, state, scr, go }: { v: V; state: StateKey; scr: string; go(
   const [toTop, setToTop] = useState(false); const [copied, setCopied] = useState(false);
   const ui: Ui = { edit, setEdit, dialog, setDialog, moving, setMoving, pasted, setPasted, toTop, setToTop, copied, error: state === 'erro', screen: (x) => go('screen', x),
     copy() { (navigator.clipboard?.writeText(asText(s)) ?? Promise.reject()).then(() => { setCopied(true); s.say('Setlist copiada'); setTimeout(() => setCopied(false), 2000); }).catch(() => setDialog('copia')); } };
-  const Var = { A: VariantA, B: VariantB, C: VariantC }[v];
+  const Var = { D: VariantD, A: VariantA, B: VariantB, C: VariantC }[v];
   return (<main className={`stage v-${v} ${scr}`}>
     {scr === 'listas' ? <Lists v={v} ui={ui} /> : state === 'ilegivel' ? <Block text="Não consegui abrir suas setlists salvas." a="Baixar os dados" b="Começar do zero" /> : state === 'apagada' ? <Block text="Esta setlist foi apagada em outra aba." a="Restaurar" b="Minhas setlists" /> : <Var {...{ s, ui, state }} />}
     {scr !== 'listas' && <aside className="side" aria-label="Folha de palco"><div className="sidebar"><button className="btn closer" onClick={() => go('screen', '')}>Voltar</button><button className="btn solid" onClick={() => print()}>Imprimir</button></div><Sheet s={s} /></aside>}
@@ -118,8 +147,8 @@ function Screen({ v, state, scr, go }: { v: V; state: StateKey; scr: string; go(
 export function Prototype() {
   const [q, setQ] = useState(() => new URLSearchParams(location.search));
   const go = (k: string, x: string) => setQ((p) => { const c = new URLSearchParams(p); if (x) c.set(k, x); else c.delete(k); history.replaceState(null, '', `?${c}`); return c; });
-  const v = (q.get('variant') as V) in NAMES ? (q.get('variant') as V) : 'A'; const state = (q.get('state') ?? 'passa') in STATES ? ((q.get('state') ?? 'passa') as StateKey) : 'passa';
-  const keys = Object.keys(NAMES) as V[]; const step = (d: number) => go('variant', keys[(keys.indexOf(v) + d + 3) % 3]);
+  const v = (q.get('variant') as V) in NAMES ? (q.get('variant') as V) : 'D'; const state = (q.get('state') ?? 'passa') in STATES ? ((q.get('state') ?? 'passa') as StateKey) : 'passa';
+  const keys = Object.keys(NAMES) as V[]; const step = (d: number) => go('variant', keys[(keys.indexOf(v) + d + keys.length) % keys.length]);
   useEffect(() => {
     const f = (e: KeyboardEvent) => { if ((e.target as HTMLElement).closest('input,textarea,[role=menu],[role=dialog],.row')) return; if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); };
     addEventListener('keydown', f); return () => removeEventListener('keydown', f);

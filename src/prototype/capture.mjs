@@ -8,7 +8,7 @@ const CR = (a,b)=>{const [x,y]=[L(a),L(b)].sort((p,q)=>q-p);return (x+.05)/(y+.0
 const ramps = JSON.parse(readFileSync('src/prototype/ramps.json')); 
 for (const [k,{ink,stops}] of Object.entries(ramps)) { let lo=99; for(let t=0;t<=1;t+=.01){const x=Math.min(.9999,t)*(stops.length-1),i=Math.floor(x),f=x-i,c=(h)=>[1,3,5].map((q)=>parseInt(h.slice(q,q+2),16)),a=c(stops[i]),b=c(stops[i+1]);lo=Math.min(lo,CR(ink,'#'+a.map((v,q)=>Math.round(v+(b[q]-v)*f).toString(16).padStart(2,'0')).join('')))} console.log(`ramp ${k}: lowest contrast ${lo.toFixed(2)}`); }
 const b = await chromium.launch(); const jobs=[];
-for (const v of 'ABC') { for (const st of states) jobs.push([v,st,'',390,844]); jobs.push([v,'passa','',1280,800],[v,'naosalvo','',1280,800],[v,'passa','listas',390,844],[v,'passa','folha',390,844],[v,'passa','',320,640]); }
+for (const v of (process.env.V ?? 'DABC')) { for (const st of states) jobs.push([v,st,'',390,844]); jobs.push([v,'passa','',1280,800],[v,'naosalvo','',1280,800],[v,'passa','listas',390,844],[v,'passa','folha',390,844],[v,'passa','',320,640]); }
 const run = async ([v,st,scr,w,h]) => { const n=`${v}-${scr||st}-${w}`; if(only&&!only.some((o)=>n.includes(o)))return;
   const c = await b.newContext({viewport:{width:w,height:h},deviceScaleFactor:w>1000?1:2,hasTouch:w<1000,isMobile:w<1000,reducedMotion:'reduce'}); const p = await c.newPage(); const errs=[]; p.on('pageerror',(e)=>errs.push(e.message));
   await p.goto(`${url}/?variant=${v}&state=${st}&screen=${scr}&bar=0`); await p.locator('main').waitFor(); await p.evaluate(()=>document.fonts.ready); await p.waitForTimeout(250); await p.screenshot({path:`captures/${n}.png`});

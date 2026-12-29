@@ -16,7 +16,7 @@ export function useRowGestures(el: HTMLElement | null, s: Setlist, id: string, o
       const sc = scroller().getBoundingClientRect();
       if (y < sc.top + 70) scroller().scrollTop -= 6; else if (y > sc.bottom - 70) scroller().scrollTop += 6;
       const top = list().getBoundingClientRect().top + el.offsetTop;
-      el.style.transform = `translateY(${y - grab - top}px) scale(1.03)`;
+      el.style.transform = `translateY(${y - grab - top}px) scale(${getComputedStyle(el).getPropertyValue('--lift') || 1.03})`;
       const rows = [...list().querySelectorAll<HTMLElement>('[data-song]')];
       const at = rows.indexOf(el); const mid = y - grab + el.offsetHeight / 2; const base = list().getBoundingClientRect().top;
       let to = at;
