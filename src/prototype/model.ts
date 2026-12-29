@@ -56,7 +56,7 @@ export function useSetlist(state: StateKey) {
     const cap = limit === undefined ? undefined : limit * 60;
     const rows = songs.map((song, i) => {
       const start = t; const end = start + (song.dur ?? 0); t = end + (i < songs.length - 1 ? gap : 0);
-      return { song, i, start, end, over: cap !== undefined && end > cap };
+      return { song, i, start, end, atLeast: songs.slice(0, i).some((x) => x.dur === undefined), over: cap !== undefined && end > cap };
     });
     // Once one Música is out, everything after it is out.
     const first = rows.findIndex((r) => r.over);

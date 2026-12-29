@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
 import { Button, GridList, GridListItem, useDragAndDrop } from 'react-aria-components';
-import { useRowGestures, usePull } from './gestures';
+import { useGlide, useRowGestures, usePull } from './gestures';
 import { lerp, mmss, STATES, useSetlist, type Row, type Setlist, type StateKey } from './model';
 import { Actions, asText, Back, Composer, Dialogs, EditForm, Empty, Grip, Handle, Interval, Name, Notices, RowMenu, Sheet, ShowTime, Tip, Total, VIcon, type P, type Ui } from './parts';
 import ramps from './ramps.json';
@@ -16,7 +16,7 @@ const Text = ({ r }: { r: Row }) => <><span className="n" aria-hidden>{r.i + 1}<
 /** v2: when a Música starts (clock, 0h06) never looks like how long it is (3:42 min). */
 const hhmm = (s: number) => { const m = Math.floor(s / 60); return `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}`; };
 const Clock = () => <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden><circle cx="8" cy="8" r="6.6" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M8 4.4V8l2.6 1.6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>;
-const Text2 = ({ r }: { r: Row }) => <><span className="at"><Clock /><span className="sr">Começa em </span>{hhmm(r.start)}</span><span className="t"><span className="song">{r.song.name}</span>{r.song.note && <span className="note">{r.song.note}</span>}</span><span className={r.song.dur === undefined ? 'd none' : 'd'}>{r.song.dur === undefined ? 'sem duração' : <>{mmss(r.song.dur)}<small> min</small></>}</span></>;
+const Text2 = ({ r }: { r: Row }) => <><span className="at"><Clock /><span className="sr">{r.atLeast ? 'Começa depois de ' : 'Começa em '}</span>{hhmm(r.start)}{r.atLeast && <span aria-hidden>+</span>}</span><span className="t"><span className="song">{r.song.name}</span>{r.song.note && <span className="note">{r.song.note}</span>}</span><span className={r.song.dur === undefined ? 'd none' : 'd'}>{r.song.dur === undefined ? 'sem duração' : <>{mmss(r.song.dur)}<small> min</small></>}</span></>;
 const Under = () => <><span className="under l" aria-hidden>Editar</span><span className="under r" aria-hidden>Apagar</span></>;
 const tapEdit = (ui: Ui, id: string) => (e: React.MouseEvent) => { if (!(e.target as HTMLElement).closest('button,input,form')) ui.setEdit(id); };
 
@@ -70,6 +70,7 @@ function VariantB({ s, ui, state }: P & { state: StateKey }) {
 function VariantD({ s, ui, state }: P & { state: StateKey }) {
   const [open, setOpen] = useState(ui.error || !s.songs.length); const k = 15 / 60; const ref = useRef<HTMLDivElement>(null); const btn = useRef<HTMLButtonElement>(null);
   const px = usePull(ref, () => { flushSync(() => { setOpen(false); ui.setToTop(true); }); s.act.gesture('criar'); document.querySelector<HTMLInputElement>('[data-composer]')?.focus(); });
+  useGlide(ref, s.rows);
   const toEnd = () => { const e = ref.current; if (e) e.scrollTop = e.scrollHeight; };
   const toggle = () => { const next = !open; flushSync(() => { setOpen(next); ui.setToTop(false); }); if (next) { document.querySelector<HTMLInputElement>('[data-composer]')?.focus(); toEnd(); } };
   const n = useRef(s.songs.length); useEffect(() => { if (open && s.songs.length > n.current) toEnd(); n.current = s.songs.length; }, [s.songs.length, open]);
