@@ -32,6 +32,10 @@ _Evitar_: pausa, gap
 A soma das durações das **Músicas** com os **Intervalos** entre elas. É incompleta enquanto houver **Música** sem duração.
 _Evitar_: tempo total
 
+**Início**:
+Quanto tempo de **Show** já passou quando uma **Música** começa, com os **Intervalos**. Escreve-se `0h06`, para não se confundir com a duração, `3:42 min`.
+_Evitar_: hora, horário
+
 **Folha de palco**:
 A **Setlist** impressa em A4, para a banda ler durante o **Show**.
 _Evitar_: impressão, PDF

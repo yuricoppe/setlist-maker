@@ -12,6 +12,8 @@ Toque, mouse e teclado completo; VoiceOver no iPhone e no Mac; NVDA no Windows; 
 
 - **Reordenar:** subir, descer e mover para uma posição dispensam o arrasto, e cada movimento é anunciado ("Música X, posição 3 de 15"). [dono: 2026-12-29]
 - **Alça:** botão; Enter pega, setas movem, Enter solta, Esc cancela. [dono: 2026-12-29]
+- **Gestos:** puxar, segurar e deslizar têm sempre um caminho visível ou de teclado. [princípio 5] [dono: 2026-12-29]
+- **Movimento reduzido:** sem deslizar nem crescer; a ordem muda na hora. [dono: 2026-12-29]
 - **Menu da Música:** Menu Button. [dono: 2026-12-29]
 - **Conferência e "Mover para a posição…":** Dialog (Modal). [dono: 2026-12-29]
 - **Resultado do tempo:** anunciado depois de cada mudança, sem interromper. [dono: 2026-12-29]

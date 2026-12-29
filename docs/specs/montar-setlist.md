@@ -39,32 +39,32 @@ A persona é sempre quem organiza o show, salvo indicação.
 
 ## UX
 
-**Origem do design:** nenhuma ainda; sai da direção de design ([#6](https://github.com/yuricoppe/setlist-maker/issues/6)). Referência do dono: o app Clear, pelos gestos e pela cor que muda com a posição na lista. [dono: 2026-12-29]
+**Origem do design:** protótipo: branch [`prototype/direcao-setlist`](https://github.com/yuricoppe/setlist-maker/tree/prototype/direcao-setlist), direção Fita do tempo 2 (`?variant=D`). Escalas e movimento: [design-system.md](../ux/design-system.md). Referência do dono: o app Clear, pelos gestos e pela cor que muda com a posição na lista. [dono: 2026-12-29]
 
 **Fluxos:** [F1, F2, F3 e F4](../ux/flows.md).
 
 **Matriz de estados:**
 
-| Elemento | Estados necessários | Fonte |
+| Elemento | Estados necessários | Fonte (direção Fita do tempo 2) |
 | --- | --- | --- |
-| Resultado do tempo | sem **Tempo do show**, sobra, no tempo, passa, cada um completo ou parcial | a desenhar |
-| Lista de **Músicas** | vazia, com itens, muitos itens (100) | a desenhar |
-| Linha de **Música** | padrão, com **Anotação**, sem duração, nome longo, sendo arrastada, destino do arrasto, em edição | a desenhar |
-| Alça | hover, foco, pressionada, arrastando | a desenhar |
-| Botão de menu e menu | hover, foco, aberto; Subir desabilitado na primeira posição, Descer na última | a desenhar |
-| Campo de nome | foco, preenchido, erro (vazio) | a desenhar |
-| Campo de duração | foco, preenchido com valor interpretado, erro | a desenhar |
-| Campos de **Tempo do show** e **Intervalo** | foco, preenchido, erro | a desenhar |
-| Botões de ação | hover, foco, pressionado; desabilitado quando não há **Músicas** (Folha de palco, Copiar como texto) | a desenhar |
-| Copiar como texto | padrão, copiado, falha com texto selecionável | a desenhar |
-| Conferência | com **Músicas**, com **Músicas** sem duração, nenhuma encontrada | a desenhar |
-| Mover para a posição | padrão, erro (fora do intervalo de posições) | a desenhar |
-| Aviso de desfazer | visível, ausente | a desenhar |
-| Aviso de não salvo | visível, ausente | a desenhar |
-| Aviso de dados ilegíveis | visível, ausente | a desenhar |
-| Aviso de **Setlist** apagada em outra aba | visível, ausente | a desenhar |
-| Minhas setlists | vazia, com itens, muitos itens, nome longo | a desenhar |
-| **Folha de palco** | uma página, duas ou mais, nome longo, com e sem **Anotação** | a desenhar |
+| Resultado do tempo | sem **Tempo do show**, sobra, no tempo, passa, cada um completo ou parcial | protótipo |
+| Lista de **Músicas** | vazia, com itens, muitos itens (100) | protótipo, com 15 itens; 100 itens, a conferir no app |
+| Linha de **Música** | padrão, com **Anotação**, sem duração, nome longo, sendo arrastada, destino do arrasto, em edição | protótipo |
+| Alça | hover, foco, pressionada, arrastando | protótipo |
+| Botão de menu e menu | hover, foco, aberto; Subir desabilitado na primeira posição, Descer na última | protótipo |
+| Campo de nome | foco, preenchido, erro (vazio) | protótipo; o erro, a derivar do campo de duração |
+| Campo de duração | foco, preenchido com valor interpretado, erro | protótipo |
+| Campos de **Tempo do show** e **Intervalo** | foco, preenchido, erro | protótipo; o erro, a derivar do campo de duração |
+| Botões de ação | hover, foco, pressionado; desabilitado quando não há **Músicas** (Folha de palco, Copiar como texto) | protótipo |
+| Copiar como texto | padrão, copiado, falha com texto selecionável | protótipo |
+| Conferência | com **Músicas**, com **Músicas** sem duração, nenhuma encontrada | protótipo |
+| Mover para a posição | padrão, erro (fora do intervalo de posições) | protótipo |
+| Aviso de desfazer | visível, ausente | protótipo |
+| Aviso de não salvo | visível, ausente | protótipo |
+| Aviso de dados ilegíveis | visível, ausente | protótipo |
+| Aviso de **Setlist** apagada em outra aba | visível, ausente | protótipo |
+| Minhas setlists | vazia, com itens, muitos itens, nome longo | protótipo, só com itens; vazia e menu do item, a derivar da lista de **Músicas** |
+| **Folha de palco** | uma página, duas ou mais, nome longo, com e sem **Anotação** | protótipo |
 
 Não há estado de carregamento: os dados são lidos do próprio aparelho. [ADR 0002]
 
@@ -79,6 +79,7 @@ Não há estado de carregamento: os dados são lidos do próprio aparelho. [ADR 
 - **Número no nome da lista colada** ("Blink 182"): fica no nome.
 - **Lista colada sem nenhuma Música:** a conferência diz isso e mantém o texto.
 - **Uma Música só, ou nenhuma:** nenhum **Intervalo** no total.
+- **Início depois de uma Música sem duração:** é só um mínimo, então leva `+` (`0h11 +`). [princípio 2]
 - **Total parcial que já passa:** mostra "Passa", sem "até", porque só pode piorar.
 - **Duas abas:** a outra se atualiza sozinha e vale a última gravação.
 - **Armazenamento cheio ou bloqueado:** aviso persistente; a edição continua.
@@ -103,13 +104,13 @@ Não há estado de carregamento: os dados são lidos do próprio aparelho. [ADR 
 
 | Elemento | Prioridade | Quando aparece | Componente | Por quê |
 | --- | --- | --- | --- | --- |
-| Resultado do tempo | principal | sempre, inclusive ao rolar | status em texto, com cor e ícone de apoio | é a resposta que a pessoa veio buscar [job: J1; princípio 1] |
+| Resultado do tempo | principal | sempre, no topo, inclusive ao rolar | manchete em texto, com cor e ícone de apoio | é a resposta que a pessoa veio buscar [job: J1; princípio 1] [dono: 2026-12-29] |
 | **Tempo do show** | secundário | sempre: valor ao lado do resultado, ou o convite quando falta | campo numérico em minutos | sem ele não há resultado [job: J1] |
 | **Intervalo** | sob demanda | o valor aparece junto da **Duração total**; o campo, ao tocar nele | campo numérico com botões de mais e menos | muda pouco, mas altera o resultado, então o valor nunca se esconde [princípio 2; craft 2] |
-| Adicionar **Música** | principal | sempre | campos de nome e duração com botão | é a ação mais repetida [job: J1] |
-| Colar lista | secundário | sempre, junto de Adicionar; em destaque na lista vazia | botão que abre a conferência | colar no campo de nome também funciona, mas ninguém adivinha [dono: 2026-12-29] |
+| Adicionar **Música** | principal | o botão, sempre no fim da lista; os campos, ao tocar nele, e já abertos na **Setlist** vazia | botão que abre e fecha os campos de nome e duração; depois de adicionar, continuam abertos | a lista ocupa a tela, e quem digita várias seguidas não reabre nada [job: J1] [dono: 2026-12-29] |
+| Colar lista | secundário | sempre, na barra de ações; em destaque na lista vazia | botão que abre a conferência | colar no campo de nome também funciona, mas ninguém adivinha [dono: 2026-12-29] |
 | Conferência | sob demanda | ao colar várias linhas ou tocar em Colar lista | diálogo | é uma decisão que segura a entrada da lista [job: J1; craft 4] |
-| Número, nome e duração | principal | sempre | linha de lista ordenada, em faixa de ponta a ponta | ordem e tempo são o que se confere [job: J1; job: J2] |
+| **Início**, nome e duração | principal | sempre | linha de lista ordenada, em faixa de ponta a ponta, com altura proporcional à duração | ordem e tempo são o que se confere; o **Início** ocupa o lugar do número, que fica na **Folha de palco** e nos anúncios [job: J1; job: J2] [dono: 2026-12-29] |
 | Alça | sob demanda | com mouse sobre a faixa ou foco de teclado; no toque, segura-se a faixa inteira | botão | a faixa limpa é o que faz o Clear funcionar, e o teclado não perde o caminho [dono: 2026-12-29] |
 | Gestos: puxar, segurar e arrastar, deslizar | sob demanda | uma dica curta depois que a pessoa usa o caminho visível equivalente | gesto na faixa ou na lista | o gesto é o caminho rápido, nunca o único [princípio 5] [dono: 2026-12-29] |
 | Cor da faixa | principal | sempre | fundo da faixa: esquenta ao longo do show e vira preto no que passa do **Tempo do show** | o estouro se vê sem ler número; o texto continua lá [princípio 1] [dono: 2026-12-29] |
@@ -128,6 +129,7 @@ Botões só com ícone, com nome acessível e dica: alça, "Mover *Nome*"; menu,
 ## Decisões de implementação
 
 - Stack: Vite, React, TypeScript e React Aria Components. [ADR 0001]
+- O arrasto é código próprio; menus e diálogos seguem no React Aria. [ADR 0003]
 - Dados no `localStorage`, com versão no formato. [ADR 0002]
 - Um **módulo de regras** sem interface interpreta durações e listas coladas, calcula a **Duração total**, dá o resultado do tempo, reordena e converte a **Setlist** em texto e de volta. A interface não repete nenhuma dessas regras.
 - Um **módulo de armazenamento** lê, grava, avisa mudanças de outra aba e informa falhas.
@@ -140,7 +142,7 @@ Botões só com ícone, com nome acessível e dica: alça, "Mover *Nome*"; menu,
 - **Seams:**
   - **O app no navegador (Playwright), o principal:** pega montar, colar, reordenar, desfazer, duas abas, falha ao salvar, uso sem internet e número de páginas da folha. Não pega Safari real, impressora nem leitor de tela. [dono: 2026-12-29]
   - **O módulo de regras (Vitest):** pega durações, listas coladas, totais, resultado do tempo e ida e volta do texto. Não pega problemas de tela. [dono: 2026-12-29]
-- **Precisa de:** projeto base com CI e os comandos do repositório; ligação com a Vercel (dono); direção de design para os estados "a desenhar".
+- **Precisa de:** projeto base com CI e os comandos do repositório; ligação com a Vercel (dono); direção de design (feita, ver Origem do design).
 - **O que torna um teste bom aqui:** confere o que a pessoa vê e consegue fazer, não a estrutura dos componentes nem o formato gravado.
 - **Testes de UI:** lista vazia; adicionar só com teclado; colar e conferir; cada resultado do tempo, completo e parcial; reordenar pela alça com teclado e pelo menu; foco depois de mover e apagar; desfazer; falha ao salvar; cópia recusada; folha com 20 e 21 **Músicas**; texto a 200%.
 - **Conferência manual (dono):** arrasto com o dedo, VoiceOver, uma folha impressa e NVDA, se houver um Windows.
@@ -153,5 +155,5 @@ Botões só com ícone, com nome acessível e dica: alça, "Mover *Nome*"; menu,
 
 ## Notas
 
-- **Em aberto:** o arrasto do React Aria com o dedo não foi testado; o protótipo confere. [ADR 0001]
+- **Arrasto com o dedo:** o dono comparou no protótipo o do React Aria com o feito à mão e preferiu o segundo. As animações vieram depois e ainda não foram sentidas em um aparelho de verdade. [ADR 0003]
 - **Não verificado:** a regra do Safari que apaga os dados de um site depois de 7 dias sem interação veio de memória, sem fonte. Ela pesou na decisão de só avisar.

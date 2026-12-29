@@ -34,3 +34,11 @@ Textos finais [dono: 2026-12-29]:
 | **Setlist** apagada em outra aba | "Esta setlist foi apagada em outra aba.", "Restaurar" e "Minhas setlists" |
 | Dados que não dá para ler | "Não consegui abrir suas setlists salvas.", "Baixar os dados" e "Começar do zero" |
 | Aviso dos dados | "Suas setlists ficam só neste aparelho." |
+| Abrir e fechar os campos | "Adicionar música" e "Fechar" |
+| Linha do fim | "Fim dos 55 min" |
+| Puxar a lista | "Puxe para criar no topo", "Solte para criar no topo" e, no campo, "Música no topo" |
+| Dicas de gesto | "Dá para deslizar para a esquerda para apagar.", "Dá para deslizar para a direita para editar.", "Dá para segurar a faixa e arrastar.", "Dá para puxar a lista para baixo para criar uma música no topo." |
+| Edição da **Música** | "Salvar" e "Cancelar" |
+| Campo da **Conferência** | "Uma música por linha" |
+| Fechar avisos e telas | "Dispensar", "Fechar" e "Voltar" |
+| **Início** e duração | `0h06` e `3:42 min`; no leitor de tela, "Começa em 0h06" e, se faltar duração antes, "Começa depois de 0h11" |
