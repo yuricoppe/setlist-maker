@@ -8,3 +8,6 @@
 .cursor/
 node_modules/
 dist/
+
+# prototype captures
+captures/

@@ -1,0 +1,5 @@
+{
+  "A": { "ink": "#1a0b12", "stops": ["#c3b1ff", "#ff9bd2", "#ff8a7a", "#ff6a3d"] },
+  "B": { "ink": "#ffffff", "stops": ["#3730a3", "#7e22a8", "#b3154f", "#b23a0e"] },
+  "C": { "ink": "#000000", "stops": ["#9fd8ff", "#d0b0ff", "#ff9cc8", "#ff8f5a"] }
+}
