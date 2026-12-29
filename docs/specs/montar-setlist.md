@@ -99,7 +99,7 @@ Não há estado de carregamento: os dados são lidos do próprio aparelho. [ADR 
 
 **Microcopy:** os textos finais estão em [voice.md](../ux/voice.md).
 
-**Design de interação:**
+**Design de interação:** a primeira coisa que se vê é, na **Setlist** aberta, se ela cabe no tempo; em Minhas setlists, a do próximo show; na **Folha de palco**, a próxima **Música**. [dono: 2026-12-29]
 
 | Elemento | Prioridade | Quando aparece | Componente | Por quê |
 | --- | --- | --- | --- | --- |
@@ -109,13 +109,16 @@ Não há estado de carregamento: os dados são lidos do próprio aparelho. [ADR 
 | Adicionar **Música** | principal | sempre | campos de nome e duração com botão | é a ação mais repetida [job: J1] |
 | Colar lista | secundário | sempre, junto de Adicionar; em destaque na lista vazia | botão que abre a conferência | colar no campo de nome também funciona, mas ninguém adivinha [dono: 2026-12-29] |
 | Conferência | sob demanda | ao colar várias linhas ou tocar em Colar lista | diálogo | é uma decisão que segura a entrada da lista [job: J1; craft 4] |
-| Alça, número, nome e duração | principal | sempre | linha de lista ordenada | ordem e tempo são o que se confere [job: J1; job: J2] |
+| Número, nome e duração | principal | sempre | linha de lista ordenada, em faixa de ponta a ponta | ordem e tempo são o que se confere [job: J1; job: J2] |
+| Alça | sob demanda | com mouse sobre a faixa ou foco de teclado; no toque, segura-se a faixa inteira | botão | a faixa limpa é o que faz o Clear funcionar, e o teclado não perde o caminho [dono: 2026-12-29] |
+| Gestos: puxar, segurar e arrastar, deslizar | sob demanda | uma dica curta depois que a pessoa usa o caminho visível equivalente | gesto na faixa ou na lista | o gesto é o caminho rápido, nunca o único [princípio 5] [dono: 2026-12-29] |
+| Cor da faixa | principal | sempre | fundo da faixa: esquenta ao longo do show e vira preto no que passa do **Tempo do show** | o estouro se vê sem ler número; o texto continua lá [princípio 1] [dono: 2026-12-29] |
 | **Anotação** | secundário | quando existe; edita-se em Editar | texto na linha | vazia em toda linha seria ruído [craft 3] |
 | Editar, Subir, Descer, Mover para a posição…, Apagar | sob demanda | ao abrir o menu da **Música** | menu | cinco botões por linha disputariam atenção com a ordem e o tempo [dono: 2026-12-29] |
 | Desfazer | sob demanda | depois de apagar, até a próxima ação ou até ser dispensado | aviso com botão | ação reversível não pede confirmação [princípio 3] |
 | Aviso de não salvo | principal | só quando a gravação falha | aviso persistente com Copiar como texto | raro, mas de alto impacto [craft 2] |
 | Aviso dos dados | secundário | sempre, em Minhas setlists | texto discreto | a pessoa precisa saber antes de perder [dono: 2026-12-29] |
-| **Folha de palco** | principal quando a lista está pronta | sempre, desabilitada sem **Músicas** | botão que abre a prévia | é o fim da tarefa [job: J3] |
+| **Folha de palco** | principal quando a lista está pronta | sempre, desabilitada sem **Músicas** | no celular, botão que abre a prévia; no computador, a folha ao vivo ao lado da lista | é o fim da tarefa [job: J3] [dono: 2026-12-29] |
 | Copiar como texto | secundário | sempre, desabilitado sem **Músicas** | botão que muda para "Copiado" | [job: J3; craft 4] |
 | Minhas setlists | secundário | sempre, no topo da **Setlist** | link para a outra tela | uso entre shows, não durante a montagem [job: J4] |
 | Abrir, duplicar, apagar **Setlist** | abrir é principal; os outros, sob demanda | abrir, sempre; os outros, no menu do item | item de lista com menu | mesmo padrão da linha de **Música** [craft 6] |
