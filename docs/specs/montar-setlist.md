@@ -149,5 +149,6 @@ Botões só com ícone, com nome acessível e dica: alça, "Mover *Nome*"; menu,
 
 - **Em aberto:** a mesma **Setlist** pode ter sido apagada em outra aba enquanto está aberta. O que a pessoa vê?
 - **Em aberto:** quando os dados gravados não dá para ler, o que a tela mostra?
+- **Em aberto:** faltam os textos dos botões da **Conferência** e de "Mover para a posição…", do erro de posição inválida, da lista vazia em Minhas setlists e dos anúncios de adicionar, desfazer e copiar.
 - **Em aberto:** o arrasto do React Aria com o dedo não foi testado; o protótipo confere. [ADR 0001]
 - **Não verificado:** a regra do Safari que apaga os dados de um site depois de 7 dias sem interação veio de memória, sem fonte. Ela pesou na decisão de só avisar.
