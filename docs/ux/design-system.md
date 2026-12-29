@@ -40,7 +40,7 @@ As duas fontes têm licença livre (OFL) e vão com o app.
 | --- | --- |
 | Palco (fundo) | `#000000` |
 | Faixa, do começo ao fim do **Show** | `#3730a3` → `#7e22a8` → `#b3154f` → `#b23a0e` |
-| Texto na faixa | `#ffffff`, no mínimo 6:1 em toda a escala |
+| Texto na faixa | `#ffffff`, pelo menos 5,9:1 em toda a escala |
 | Faixa que passa do tempo | `#000000`, texto `#c4bcb9` |
 | Destaque (ação principal) | `#ffd9c7`, texto `#2a0b1f` |
 | Painel | `#17131f` |
