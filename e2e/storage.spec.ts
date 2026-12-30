@@ -49,6 +49,7 @@ const damages: Record<string, (text: string) => string> = {
   'with a duration of the wrong type': (text) => text.replace('"duration":180', '"duration":"três"'),
   'with a show time of a fraction of a minute': (text) => text.replace('"interval":30', '"interval":30,"showTime":1'),
   'of the first version with no setlist': () => '{"version":1,"openId":"a","setlists":[]}',
+  'with an id that does not fit in an address': (text) => text.replaceAll(/"(openId|id)":"[^"]*"/g, '"$1":"a/b"'),
   'with a date that does not exist': (text) => text.replace('"interval":30', '"interval":30,"date":"2026-02-30"'),
 };
 
@@ -89,4 +90,16 @@ test('setlists saved by the first version of the app still open', async ({ page 
   await addSongs(page, ['Bis']);
   await page.reload();
   await expect(songRows(page)).toHaveCount(2);
+});
+
+test('starting over in one tab does not erase what another has already started', async ({ page, context }) => {
+  await page.goto('/');
+  await page.evaluate(() => localStorage.setItem('setlist-maker', 'olá'));
+  await page.reload();
+  const other = await context.newPage();
+  await other.goto('/');
+  await expect(other.getByRole('button', { name: 'Começar do zero' })).toBeVisible();
+  await page.getByRole('button', { name: 'Começar do zero' }).click();
+  await addSongs(page, ['Nova', '3:00']);
+  await expect(songRows(other), 'the data can be read now').toHaveText([/Nova/]);
 });

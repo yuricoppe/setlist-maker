@@ -144,8 +144,11 @@ test('many setlists scroll, and a long name wraps', async ({ page }, testInfo) =
   await page.reload();
   await toSetlists(page).click();
   await expect(items(page), 'equal names are fine').toHaveCount(30);
-  const name = page.getByText(long);
-  expect(await name.evaluate((element) => element.scrollWidth <= element.clientWidth || getComputedStyle(element).display === 'inline')).toBe(true);
+  const [short, wrapped] = [(await items(page).nth(2).boundingBox())!, (await items(page).nth(1).boundingBox())!];
+  const name = (await page.getByText(long).boundingBox())!;
+  expect(name.height).toBeGreaterThan((await page.getByText('Sexta no bar').first().boundingBox())!.height);
+  expect(name.y + name.height).toBeLessThanOrEqual(wrapped.y + wrapped.height);
+  expect(name.x + name.width).toBeLessThanOrEqual(short.x + short.width);
   await checkState(page, testInfo, 'muitas-setlists');
   await items(page).last().scrollIntoViewIfNeeded();
   await expect(newButton(page)).toBeInViewport({ ratio: 1 });
@@ -166,6 +169,11 @@ test('a date typed by half is not taken for no date', async ({ page }, testInfo)
   await checkState(page, testInfo, 'data-incompleta');
   await page.keyboard.press('Escape');
   await expect(items(page)).toHaveText([/17 jan/]);
+
+  await chooseInMenu(page, 'Sexta no bar', 'Data do show…');
+  await field.fill('0027-01-17');
+  await page.getByRole('button', { name: 'Salvar' }).click();
+  await expect(field).toHaveAccessibleDescription('Escreva o ano com quatro números, como 2027.');
 });
 
 test('two tabs follow each other, and the last change stays', async ({ page, context }, testInfo) => {
@@ -195,6 +203,110 @@ test('two tabs follow each other, and the last change stays', async ({ page, con
   await chooseInMenu(other, 'Sexta no bar', 'Apagar');
   await page.getByRole('link', { name: 'Minhas setlists' }).click();
   await expect(items(page)).toHaveText([/Festival/]);
+});
+
+/** From here on, this tab cannot save, until the function returned is called. */
+async function fillStorage(page: Page) {
+  await page.evaluate(() => {
+    const save = Storage.prototype.setItem;
+    Object.assign(window, { free: () => { Storage.prototype.setItem = save; } });
+    Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); };
+  });
+  return () => page.evaluate(() => (window as unknown as { free: () => void }).free());
+}
+
+test('a tab that could not save for a while does not undo what the others saved', async ({ page, context }) => {
+  await start(page, 'A');
+  await create(page, 'B', ['Bis']);
+  const other = await context.newPage();
+  await other.goto('/');
+  await expect(setlistName(other)).toHaveValue('B');
+  await toSetlists(page).click();
+  await page.getByRole('link', { name: /^A/ }).click();
+  const free = await fillStorage(page);
+  await setlistName(page).fill('A mudada');
+  await expect(page.getByRole('alert')).toContainText('não estão sendo salvas');
+  await setlistName(other).fill('B mudada');
+  await create(other, 'C');
+  await free();
+  await setlistName(page).fill('A mudada de novo');
+  await expect(page.getByRole('alert')).toBeHidden();
+  await toSetlists(page).click();
+  await expect(items(page)).toHaveText([/^C/, /^B mudada/, /^A mudada de novo/]);
+  await toSetlists(other).click();
+  await expect(items(other)).toHaveText([/^C/, /^B mudada/, /^A mudada de novo/]);
+});
+
+test('what was being typed is still there when a setlist deleted in another tab comes back', async ({ page, context }) => {
+  await start(page);
+  await nameField(page).fill('Telh');
+  await page.getByRole('button', { name: 'Colar lista' }).click();
+  const pasting = page.getByRole('dialog', { name: 'Colar lista' });
+  await expect(async () => {
+    if (!(await pasting.isVisible())) await page.getByRole('button', { name: 'Colar lista' }).click();
+    await expect(pasting).toBeVisible({ timeout: 200 });
+  }).toPass();
+  await pasting.getByRole('textbox').fill('Bis 2:00');
+  const other = await context.newPage();
+  await other.goto('/#/minhas-setlists');
+  await chooseInMenu(other, 'Sexta no bar', 'Apagar');
+  await page.getByRole('button', { name: 'Restaurar' }).click();
+  await expect(pasting.getByRole('textbox')).toHaveValue('Bis 2:00');
+  await page.keyboard.press('Escape');
+  await expect(nameField(page)).toHaveValue('Telh');
+});
+
+test('only a setlist deleted in another tab is said to be', async ({ page, context }) => {
+  const other = await context.newPage();
+  await other.goto('/');
+  await start(page);
+  await expect(setlistName(other), 'its own was never saved').toHaveValue('Sexta no bar');
+  await toSetlists(page).click();
+  await chooseInMenu(page, 'Sexta no bar', 'Apagar');
+  await page.goBack();
+  await expect(page.getByText('Nenhuma setlist por aqui.')).toBeVisible();
+  await expect(page.getByText('foi apagada em outra aba')).toBeHidden();
+});
+
+test('coming back to Minhas setlists finds it where it was', async ({ page, context }) => {
+  await start(page);
+  await page.evaluate(() => {
+    const data = JSON.parse(localStorage.getItem('setlist-maker')!);
+    data.setlists = Array.from({ length: 40 }, (_, i) => ({ ...data.setlists[0], id: i === 0 ? data.setlists[0].id : `x${i}`, name: `Show ${i}` }));
+    localStorage.setItem('setlist-maker', JSON.stringify(data));
+  });
+  await page.goto('/#/minhas-setlists');
+  await page.reload();
+  const link = page.getByRole('link', { name: /^Show 20/ });
+  await link.scrollIntoViewIfNeeded();
+  const before = (await link.boundingBox())!.y;
+  await link.click();
+  await expect(page.getByRole('heading', { name: 'Show 20' }), 'it says which one opened').toBeFocused();
+  const other = await context.newPage();
+  await other.goto('/#/setlist/x3');
+  await expect(setlistName(other)).toHaveValue('Show 3');
+  await toSetlists(page).click();
+  await expect(link).toBeFocused();
+  expect((await link.boundingBox())!.y).toBe(before);
+});
+
+test('a second tap does nothing on the screen that just opened', async ({ page }) => {
+  await start(page);
+  await toSetlists(page).click();
+  const box = (await items(page).first().boundingBox())!;
+  await page.mouse.click(box.x + 60, box.y + box.height / 2);
+  await expect(songRows(page)).toHaveCount(1);
+  await page.evaluate(() => document.querySelector<HTMLElement>('[data-song] .band .song')!.click());
+  await expect(page.getByRole('form', { name: /Editar/ })).toBeHidden();
+});
+
+test('with text at 200% the name of the setlist has a line of its own', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await start(page);
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  const [name, link] = [(await setlistName(page).boundingBox())!, (await toSetlists(page).boundingBox())!];
+  expect(name.y).toBeGreaterThanOrEqual(link.y + link.height);
+  expect(name.width).toBeGreaterThan(link.width);
 });
 
 test('when nothing can be saved, the list of setlists says so too', async ({ page }) => {
