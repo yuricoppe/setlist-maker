@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { formatDuration, moveSong, parseDuration, parseSongs, parseWholeNumber, schedule, totalDuration, verdict } from './rules';
+import { formatDuration, moveSong, parseDuration, parseSongs, setlistText, parseWholeNumber, schedule, totalDuration, verdict } from './rules';
 
 const songs = (...durations: (number | undefined)[]) =>
   durations.map((duration, i) => ({ id: String(i), name: `Música ${i}`, duration }));
@@ -158,6 +158,14 @@ describe('pasted list', () => {
     expect(read(line)).toEqual([{ name: 'Maré', duration: 225, note: 'capo na 2' }]);
   });
 
+  test.each(['3:45 Maré', '3.45 - Maré', '1. (3:45) Maré', '3:45 min Maré'])('%j starts with its duration', (line) => {
+    expect(read(line)).toEqual([{ name: 'Maré', duration: 225 }]);
+  });
+
+  test('a duration after the name wins over one before it', () => {
+    expect(read('4:20 3:45')).toEqual([{ name: '4:20', duration: 225 }]);
+  });
+
   test('in a list all in bold, the first line is a song too', () => {
     expect(read('*Abertura*', '*Maré*')).toEqual([{ name: 'Abertura' }, { name: 'Maré' }]);
     expect(read('*Maré*')).toEqual([{ name: 'Maré' }]);
@@ -182,5 +190,25 @@ describe('pasted list', () => {
       parseSongs(`Maré${piece.repeat(100_000)}x`);
       expect(performance.now() - start, JSON.stringify(piece)).toBeLessThan(1000);
     }
+  });
+});
+
+describe('the setlist as text', () => {
+  const songs = [{ name: 'Abertura', duration: 135 }, { name: 'Maré' }, { name: 'Bis', note: 'em ré' }, { name: 'Blink 182', duration: 222, note: 'capo na 2' }];
+  const roundTrip = (list: typeof songs, name = 'Sexta no bar') => parseSongs(setlistText({ name, songs: list }));
+
+  test('is what the band reads in a chat', () => {
+    expect(setlistText({ name: 'Sexta no bar', songs })).toBe('*Sexta no bar*\n1. Abertura 2:15\n2. Maré --:--\n3. Bis --:-- em ré\n4. Blink 182 3:42 capo na 2');
+  });
+
+  test('gives the same songs when pasted back, also through a chat that changes the line ends', () => {
+    expect(roundTrip(songs)).toEqual(songs);
+    expect(parseSongs(`\n${setlistText({ name: 'Sexta', songs }).replaceAll('\n', ' \r\n')}\n`)).toEqual(songs);
+  });
+
+  test.each(['Live 4:20', '4:20', 'A 1:00 2:00', 'Só --:--', 'Trem das 11.00', '7. Seconds', '99 Luftballons', '- Traço -', 'Pausa:', '★', '?', '*Bis*', '3:45 Maré', '👩‍🎤'])('the song %j survives the trip', (name) => {
+    const list = [{ name, duration: 180 }, { name }, { name, duration: 200, note: '- solo em 2:10' }, { name, note: '3:00 x' }];
+    expect(roundTrip(list)).toEqual(list);
+    expect(roundTrip(list, '*'), 'whatever the name of the setlist').toEqual(list);
   });
 });

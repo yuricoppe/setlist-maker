@@ -1,7 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import {
-  addSongs, checkState, chooseInMenu, durationField, menuButton, nameField, reportVisibleArea, setAnimationSpeed, setShowTime, songRows, swipe, verdict,
-} from './helpers';
+import { addSongs, checkState, chooseInMenu, durationField, menuButton, nameField, paste, reportVisibleArea, setAnimationSpeed, setShowTime, songRows, swipe, verdict } from './helpers';
 
 const editForm = (page: Page, song: string) => page.getByRole('form', { name: `Editar ${song}`, exact: true });
 const band = (page: Page, song: string) => page.getByRole('list', { name: 'Músicas' }).getByText(song, { exact: true });
@@ -283,6 +281,19 @@ test.describe('gestures', () => {
     await page.getByRole('button', { name: 'Dispensar' }).tap();
     await expect(menuButton(page, 'Música 25')).toBeFocused();
     await expect(page.locator(':focus')).toBeInViewport();
+  });
+
+  test('a list pasted into the field at the top goes to the top', async ({ page }) => {
+    const before = await songRows(page).count();
+    await swipe(page, band(page, 'Abertura'), { y: 160 });
+    await paste(page, page.getByRole('textbox', { name: 'Música no topo' }), 'Intro 2:15\nMaré 3:45');
+    await page.getByRole('button', { name: 'Adicionar 2 músicas' }).click();
+    await expect(songRows(page)).toHaveCount(before + 2);
+    await expect(songRows(page).nth(0)).toContainText('Intro');
+    await expect(songRows(page).nth(1)).toContainText('Maré');
+    await expect(page.getByRole('status').filter({ hasText: '2 músicas adicionadas no topo' })).toBeAttached();
+    await expect(menuButton(page, 'Intro')).toBeFocused();
+    await expect(songRows(page).first()).toBeInViewport();
   });
 
   test('dragging up and down a long list only scrolls it', async ({ page }) => {
