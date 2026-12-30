@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Button, Dialog, DialogTrigger, Popover, Tooltip, TooltipTrigger } from 'react-aria-components';
+import { Button, Dialog, DialogTrigger, Popover } from 'react-aria-components';
+import { IconButton } from './IconButton';
 import { parseWholeNumber } from './rules';
 
 type FieldProps = {
@@ -70,7 +71,7 @@ function NumberField({ label, unit, value, min, optional, error, onChange, onErr
   const undoOnEscape = (event: { key: string }) => {
     if (event.key !== 'Escape') return;
     isCancelled.current = true;
-    onChange(initial.current);
+    if (value !== initial.current) onChange(initial.current);
     setTyped(initial.current === undefined ? '' : String(initial.current));
   };
 
@@ -89,7 +90,9 @@ function NumberField({ label, unit, value, min, optional, error, onChange, onErr
         {label} <small>({unit})</small>
       </label>
       <div className="stepper">
-        <Step name={`Menos ${STEP} ${unit}`} sign="−" onPress={() => step(-STEP)} />
+        <IconButton className="button" name={`Menos ${STEP} ${unit}`} onPress={() => step(-STEP)}>
+          −
+        </IconButton>
         <input
           id={id}
           // The person opened this popover to type here.
@@ -108,22 +111,13 @@ function NumberField({ label, unit, value, min, optional, error, onChange, onErr
             if (isValid && !accepts(event.target.value)) onError(error);
           }}
         />
-        <Step name={`Mais ${STEP} ${unit}`} sign="+" onPress={() => step(STEP)} />
+        <IconButton className="button" name={`Mais ${STEP} ${unit}`} onPress={() => step(STEP)}>
+          +
+        </IconButton>
       </div>
       <p id={`${id}-message`} className="message error">
         {!isValid && error}
       </p>
     </form>
-  );
-}
-
-function Step({ name, sign, onPress }: { name: string; sign: string; onPress: () => void }) {
-  return (
-    <TooltipTrigger delay={300}>
-      <Button className="button" aria-label={name} onPress={onPress}>
-        {sign}
-      </Button>
-      <Tooltip className="tooltip">{name}</Tooltip>
-    </TooltipTrigger>
   );
 }

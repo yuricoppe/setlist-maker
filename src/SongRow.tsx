@@ -1,32 +1,57 @@
+import type { ReactNode } from 'react';
 import { formatDuration, formatStart, minutesOf, type ScheduledSong } from './rules';
+import { SongMenu } from './SongMenu';
 
-type Props = { row: ScheduledSong; interval: number; /** The show time, on the first song that does not fit. */ endOfShow?: number };
+type Props = {
+  row: ScheduledSong;
+  interval: number;
+  /** The show time, on the first song that does not fit. */
+  endOfShow?: number;
+  /** The form that takes the place of the song while it is edited. */
+  form?: ReactNode;
+  onEdit: () => void;
+  onDelete: () => void;
+};
 
-export function SongRow({ row, interval, endOfShow }: Props) {
+export function SongRow({ row, interval, endOfShow, form, onEdit, onDelete }: Props) {
   const { song, start, startIsMinimum, isOver, heat } = row;
+  const className = isOver ? 'band over' : 'band';
+  const style = { '--heat': heatColour(heat), '--minutes': ((song.duration ?? 0) + interval) / 60 };
   return (
-    <li>
+    <li data-song={song.id}>
       {endOfShow !== undefined && <p className="end-of-show">Fim dos {minutesOf(endOfShow)} min</p>}
-      <div
-        className={isOver ? 'band over' : 'band'}
-        style={{ '--heat': heatColour(heat), '--minutes': ((song.duration ?? 0) + interval) / 60 }}
-      >
-        <span className="start">
-          <ClockIcon />
-          <span className="hidden-text">{startIsMinimum ? 'Começa depois de ' : 'Começa em '}</span>
-          {formatStart(start)}
-          {startIsMinimum && <span aria-hidden="true">+</span>}
-        </span>
-        <span className="song">{song.name}</span>
-        {song.duration === undefined ? (
-          <span className="duration missing">sem duração</span>
-        ) : (
-          <span className="duration">
-            {formatDuration(song.duration)}
-            <small> min</small>
-          </span>
-        )}
-      </div>
+      {form ? (
+        // Its own key: a reused element would fade in from the colour of another.
+        <div key="form" className={className} style={style}>
+          {form}
+        </div>
+      ) : (
+        <div key="song" className="swipe">
+          <div className={className} style={style}>
+            <div className="details">
+              <span className="start">
+                <ClockIcon />
+                <span className="hidden-text">{startIsMinimum ? 'Começa depois de ' : 'Começa em '}</span>
+                {formatStart(start)}
+                {startIsMinimum && <span aria-hidden="true">+</span>}
+              </span>
+              <span className="song">
+                <span>{song.name}</span>
+                {song.note && <span className="note">{song.note}</span>}
+              </span>
+              {song.duration === undefined ? (
+                <span className="duration missing">sem duração</span>
+              ) : (
+                <span className="duration">
+                  {formatDuration(song.duration)}
+                  <small> min</small>
+                </span>
+              )}
+            </div>
+            <SongMenu song={song.name} onEdit={onEdit} onDelete={onDelete} />
+          </div>
+        </div>
+      )}
     </li>
   );
 }

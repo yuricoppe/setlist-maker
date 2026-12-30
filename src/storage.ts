@@ -83,3 +83,27 @@ const isSeconds = (value: unknown): value is number => Number.isSafeInteger(valu
 const isWholeMinutes = (value: unknown): boolean => isSeconds(value) && value > 0 && value % 60 === 0;
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
+
+const GESTURES_KEY = 'setlist-maker-gestures';
+export type Gesture = 'delete' | 'edit' | 'create';
+/** Kept in memory too, for when storage is blocked. */
+const known = new Set<string>();
+
+/** Whether the person has used this gesture, or has seen its hint. */
+export function knowsGesture(gesture: Gesture): boolean {
+  try {
+    return known.has(gesture) || (localStorage.getItem(GESTURES_KEY) ?? '').split(' ').includes(gesture);
+  } catch {
+    return known.has(gesture);
+  }
+}
+
+export function learnGesture(gesture: Gesture) {
+  if (knowsGesture(gesture)) return;
+  known.add(gesture);
+  try {
+    localStorage.setItem(GESTURES_KEY, `${localStorage.getItem(GESTURES_KEY) ?? ''} ${gesture}`.trim());
+  } catch {
+    // The hint may come back on the next visit. Nothing is lost.
+  }
+}

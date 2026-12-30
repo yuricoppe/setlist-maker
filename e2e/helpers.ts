@@ -1,5 +1,5 @@
 import { AxeBuilder } from '@axe-core/playwright';
-import { expect, type Page, type TestInfo } from '@playwright/test';
+import { expect, type Locator, type Page, type TestInfo } from '@playwright/test';
 
 export const songRows = (page: Page) => page.getByRole('list', { name: 'Músicas' }).getByRole('listitem');
 export const verdict = (page: Page) => page.getByRole('status', { name: 'Resultado do tempo' });
@@ -33,4 +33,36 @@ export async function checkState(page: Page, testInfo: TestInfo, name: string) {
   expect(violations, name).toEqual([]);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow, `${name}: no sideways scrolling`).toBeLessThanOrEqual(0);
+}
+
+export const menuButton = (page: Page, song: string) => page.getByRole('button', { name: `Mais ações para ${song}`, exact: true });
+
+export async function chooseInMenu(page: Page, song: string, item: string) {
+  await menuButton(page, song).click();
+  await page.getByRole('menuitem', { name: item, exact: true }).click();
+}
+
+/** What Safari on the iPhone reports when its keyboard opens or the person zooms, which no emulator reproduces. */
+export async function reportVisibleArea(page: Page, height: number, scale = 1) {
+  await page.evaluate(
+    (area) => {
+      Object.defineProperty(window.visualViewport, 'height', { value: area.height, configurable: true });
+      Object.defineProperty(window.visualViewport, 'scale', { value: area.scale, configurable: true });
+      window.visualViewport!.dispatchEvent(new Event('resize'));
+    },
+    { height, scale },
+  );
+}
+
+/** A finger that goes down on an element, moves and lifts, through the browser's own touch input (Chromium only). */
+export async function swipe(page: Page, from: Locator, { x = 0, y = 0 }: { x?: number; y?: number }, beforeLift?: () => Promise<void>) {
+  const box = (await from.boundingBox())!;
+  const start = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const session = await page.context().newCDPSession(page);
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', part = 0) =>
+    session.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: start.x + x * part, y: start.y + y * part }] });
+  await touch('touchStart');
+  for (let step = 1; step <= 10; step++) await touch('touchMove', step / 10);
+  await beforeLift?.();
+  await touch('touchEnd');
 }
