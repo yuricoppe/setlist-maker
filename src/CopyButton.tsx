@@ -32,7 +32,7 @@ export function CopyButton({ text, isDisabled, onCopied, onRefused }: Props) {
   };
 
   return (
-    <button type="button" className="button copy" data-copied={copies > 0 || undefined} disabled={isDisabled} onClick={(event) => void copy(event.currentTarget)}>
+    <button type="button" className="button copy" data-copied={(copies > 0 && !isDisabled) || undefined} disabled={isDisabled} onClick={(event) => void copy(event.currentTarget)}>
       {/* Both are always there, so that the button keeps its width. */}
       <span>Copiar como texto</span>
       <span>Copiado</span>

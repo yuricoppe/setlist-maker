@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type MouseEvent } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { AddSong } from './AddSong';
 import { CopyButton } from './CopyButton';
@@ -50,6 +50,7 @@ export function OpenSetlist({ setlist, onChange, isSaved }: Props) {
   const pull = useRef<HTMLDivElement>(null);
   const adder = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
   /** Whether the browser refused to copy, and the text is there to copy by hand. */
   const [isCopyRefused, setIsCopyRefused] = useState(false);
   /** What had the focus before the dialog to paste or to copy opened. */
@@ -134,7 +135,9 @@ export function OpenSetlist({ setlist, onChange, isSaved }: Props) {
       setPasted(null);
       setIsCopyRefused(false);
     });
-    openedFrom.current?.focus({ preventScroll: true });
+    // The button in the warning leaves as soon as saving works again.
+    const from = openedFrom.current?.isConnected ? openedFrom.current : bar.current?.querySelector('button');
+    from?.focus({ preventScroll: true });
   };
   const addList = (found: Omit<Song, 'id'>[]) => {
     lastAdded.current = performance.now();
@@ -280,6 +283,11 @@ export function OpenSetlist({ setlist, onChange, isSaved }: Props) {
     then(positioning);
   };
 
+  // The warning takes its height from the end of the list, where the person may be typing.
+  useLayoutEffect(() => {
+    if (!isSaved && adder.current?.contains(document.activeElement)) adder.current.scrollIntoView({ block: 'end' });
+  }, [isSaved, adder]);
+
   useUndoKey(deleted !== null && pasted === null && !isCopyRefused, undo);
 
   useListGestures(list, pull, {
@@ -330,6 +338,8 @@ export function OpenSetlist({ setlist, onChange, isSaved }: Props) {
       isDisabled={isEmpty}
       onCopied={() => say('Setlist copiada')}
       onRefused={(button) => {
+        // The answer may come late, with another dialog open: that one stays.
+        if (document.querySelector('.modal')) return;
         openedFrom.current = button;
         setIsCopyRefused(true);
       }}
@@ -405,12 +415,6 @@ export function OpenSetlist({ setlist, onChange, isSaved }: Props) {
             />
           </div>
         </header>
-        {!isSaved && (
-          <div className="warning">
-            <p role="alert">Suas mudanças não estão sendo salvas neste aparelho. Copie a setlist como texto para não perder.</p>
-            {copyButton}
-          </div>
-        )}
         <main ref={list} className="scroll">
           <div ref={pull} className="pull" aria-hidden="true">
             <span>Puxe para criar no topo</span>
@@ -482,14 +486,24 @@ export function OpenSetlist({ setlist, onChange, isSaved }: Props) {
             </div>
           )}
         </main>
-        {deleted ? (
-          <Notice onDismiss={dismiss} action={{ name: 'Desfazer', onPress: undo }}>
-            <b>{deleted.song.name}</b> saiu da setlist.
-          </Notice>
-        ) : (
-          hint && <Notice onDismiss={dismiss}>{HINTS[hint]}</Notice>
-        )}
-        <div className="actions">
+        <div className="notices">
+          {!isSaved && (
+            <div className="warning">
+              <p role="alert">
+                Suas mudanças não estão sendo salvas neste aparelho. <span>Copie a setlist como texto para não perder.</span>
+              </p>
+              {copyButton}
+            </div>
+          )}
+          {deleted ? (
+            <Notice onDismiss={dismiss} action={{ name: 'Desfazer', onPress: undo }}>
+              <b>{deleted.song.name}</b> saiu da setlist.
+            </Notice>
+          ) : (
+            hint && <Notice onDismiss={dismiss}>{HINTS[hint]}</Notice>
+          )}
+        </div>
+        <div ref={bar} className="actions">
           <button type="button" className="button" onClick={pasteFromButton}>
             Colar lista
           </button>

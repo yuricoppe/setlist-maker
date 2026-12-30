@@ -865,6 +865,18 @@ textarea[aria-invalid='true'] {
   padding: var(--space-1) var(--space-2);
 }
 
+/* With a keyboard open or large text, the warning leaves the copying to the button right under it. */
+@container (max-height: 36rem) {
+  .warning > .button {
+    display: none;
+  }
+
+  .warning span {
+    clip-path: inset(50%);
+    position: absolute;
+  }
+}
+
 /* A phone on its side, a keyboard open or very large text: everything scrolls and a smaller verdict stays on top. */
 @container (max-height: 24rem) {
   .layout {
@@ -902,8 +914,15 @@ textarea[aria-invalid='true'] {
     overflow: visible;
   }
 
-  .notice {
+  .layout:has(.notices > *) {
+    scroll-padding-bottom: 40cqh;
+  }
+
+  /* Never most of the screen: what does not fit scrolls inside. */
+  .notices {
     bottom: 0;
+    max-height: 40cqh;
+    overflow-y: auto;
     position: sticky;
     z-index: 1;
   }

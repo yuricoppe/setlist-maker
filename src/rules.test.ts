@@ -162,6 +162,16 @@ describe('pasted list', () => {
     expect(read(line)).toEqual([{ name: 'Maré', duration: 225 }]);
   });
 
+  test('what a chat puts before a message does not stay in the name', () => {
+    expect(read('[20:31, 30/12/2026] Ana: *Sexta*', '1. Maré 3:45')).toEqual([{ name: 'Maré', duration: 225 }]);
+    expect(read('> 1. Maré 3:45', '> 2. Bis')).toEqual([{ name: 'Maré', duration: 225 }, { name: 'Bis' }]);
+    expect(read('[10:00, amanhã')).toEqual([{ name: '[10:00, amanhã' }]);
+  });
+
+  test('a list typed by hand in the shape the app copies is still cleaned', () => {
+    expect(read('*Show*', '1. Maré - 3:45', '2. • Bis: 3:00 - capo')).toEqual([{ name: 'Maré', duration: 225 }, { name: 'Bis', duration: 180, note: 'capo' }]);
+  });
+
   test('a duration after the name wins over one before it', () => {
     expect(read('4:20 3:45')).toEqual([{ name: '4:20', duration: 225 }]);
   });
@@ -206,9 +216,12 @@ describe('the setlist as text', () => {
     expect(parseSongs(`\n${setlistText({ name: 'Sexta', songs: list }).replaceAll('\n', ' \r\n')}\n`)).toEqual(list);
   });
 
-  test.each(['Live 4:20', '4:20', 'A 1:00 2:00', 'Só --:--', 'Trem das 11.00', '7. Seconds', '99 Luftballons', '- Traço -', 'Pausa:', '★', '?', '*Bis*', '3:45 Maré', '👩‍🎤'])('the song %j survives the trip', (name) => {
+  test.each(['Live 4:20', '4:20', 'A 1:00 2:00', 'Só --:--', 'Trem das 11.00', '7. Seconds', '99 Luftballons', '- Traço -', 'Pausa:', 'Solo -', '20:00 Passagem', '★', '?', '*Bis*', '3:45 Maré', '👩‍🎤'])('the song %j survives the trip', (name) => {
     const odd = [{ name, duration: 180 }, { name }, { name, duration: 200, note: '- solo em 2:10' }, { name, note: '3:00 x' }];
     expect(roundTrip(odd)).toEqual(odd);
+    const [title, ...lines] = setlistText({ name: 'Sexta', songs: odd }).split('\n');
+    expect(title).toBe('*Sexta*');
+    expect(parseSongs(lines.toReversed().join('\n')), 'also with lines moved and the name taken out').toEqual(odd.toReversed());
     expect(roundTrip(odd, '*'), 'whatever the name of the setlist').toEqual(odd);
   });
 });

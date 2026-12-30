@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addSongs, checkState, chooseInMenu, nameField, songRows } from './helpers';
+import { addSongs, checkState, chooseInMenu, durationField, nameField, reportVisibleArea, songRows } from './helpers';
 
 const copyButton = (page: Page) => page.getByRole('button', { name: 'Copiar como texto' });
 const refused = (page: Page) => page.getByRole('dialog', { name: 'Copiar como texto' });
@@ -74,4 +74,43 @@ test('the warning that nothing is saved offers to copy', async ({ page, context,
   await copyButton(page).first().click();
   await expect(announced(page)).toBeAttached();
   await expect(page.getByRole('button', { name: 'Copiado', exact: true })).toHaveCount(1);
+});
+
+for (const [where, visible] of [['above a phone\'s keyboard', 400], ['with the whole screen', 667]] as const) {
+  test(`the warning moves no song, and leaves the fields in view ${where}`, async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.goto('/');
+    await addSongs(page, ...Array.from({ length: 12 }, (_, i): [string, string] => [`Música ${i + 1}`, '3:30']));
+    await expect(songRows(page)).toHaveCount(12);
+    const top = async () => (await page.getByRole('main').boundingBox())!.y;
+    const before = await top();
+    await reportVisibleArea(page, visible);
+    await page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; });
+    await nameField(page).fill('Bis');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('alert')).toBeVisible();
+    expect(await top()).toBe(before);
+    await expect(nameField(page)).toBeFocused();
+    for (const part of [nameField(page), durationField(page), page.getByRole('button', { name: 'Adicionar', exact: true }), copyButton(page).last()]) await expect(part).toBeInViewport({ ratio: 1 });
+    const fields = (await nameField(page).boundingBox())!;
+    expect(fields.y + fields.height).toBeLessThanOrEqual((await page.getByRole('alert').boundingBox())!.y);
+  });
+}
+
+test('a refusal that comes late does not close the dialog opened meanwhile', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => new Promise((_, refuse) => { Object.assign(window, { refuse }); }) } });
+  });
+  await page.goto('/');
+  await addSongs(page, ['Abertura', '2:15']);
+  await copyButton(page).click();
+  const pasting = page.getByRole('dialog', { name: 'Colar lista' });
+  await expect(async () => {
+    await page.getByRole('button', { name: 'Colar lista' }).click();
+    await expect(pasting).toBeVisible({ timeout: 100 });
+  }).toPass();
+  await pasting.getByRole('textbox').fill('Maré 3:45');
+  await page.evaluate(() => (window as unknown as { refuse: () => void }).refuse());
+  await expect(refused(page)).toBeHidden();
+  await expect(pasting.getByRole('textbox')).toHaveValue('Maré 3:45');
 });
