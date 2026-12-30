@@ -66,13 +66,20 @@ export const isSongList = (text: string) => toLines(text).length > 1;
 
 export const countSongs = (count: number) => `${count} ${count === 1 ? 'música' : 'músicas'}`;
 
+/** The app copies the name of the setlist in bold, before the songs. In a list that is all in bold, the first is a song. */
+const startsWithName = ([first, second]: string[]) => first !== undefined && second !== undefined && isBold(first) && !isBold(second);
+
+/** The name that comes before the songs in the text that the app itself copied. */
+export function parseSetlistName(text: string): string | undefined {
+  const lines = toLines(text);
+  const name = startsWithName(lines) ? lines[0]!.slice(1, -1).trim() : '';
+  return IS_NAME.test(name) ? name : undefined;
+}
+
 /** A list pasted from a note or a chat, one song a line, `1. Name 3:45 note`, or the text that the app itself copied. */
 export function parseSongs(text: string): Omit<Song, 'id'>[] {
   const lines = toLines(text);
-  const [first, second] = lines;
-  // The app copies the name of the setlist in bold, before the songs. In a list that is all in bold, the first is a song.
-  if (first !== undefined && second !== undefined && isBold(first) && !isBold(second)) lines.shift();
-  return lines.flatMap((line) => parseMarked(line) ?? parseSong(isBold(line) ? line.slice(1, -1) : line) ?? []);
+  return lines.slice(startsWithName(lines) ? 1 : 0).flatMap((line) => parseMarked(line) ?? parseSong(isBold(line) ? line.slice(1, -1) : line) ?? []);
 }
 
 /** The setlist as the band reads it in a chat. `parseSongs` gives the same songs back. */
@@ -106,6 +113,9 @@ const DURATION = / [([]?([0-9]{1,2}[:.][0-9]{2}|--:--)(?: ?min)?[)\]]?[.,;]?(?= 
 /** The same before the name, when none comes after it. */
 const LEADING_DURATION = /^(?=\(.{0,9}\)|\[.{0,9}\]|[0-9])[([]?([0-9]{1,2}[:.][0-9]{2})(?: ?min)?[)\]]?[.,;]? (?:[–—|-] )?(?=(.+))/;
 
+/** From here up, a time before a name is an hour of the day, as in "20:00 Passagem de som". */
+const HOURS_FROM = 15 * 60;
+
 /** `undefined` for a line with no name. */
 function parseSong(line: string): Omit<Song, 'id'> | undefined {
   const rest = line.replace(/[\p{Cc}\s]+/gu, ' ').replace(NUMBERING, '').trim();
@@ -118,7 +128,7 @@ function parseSong(line: string): Omit<Song, 'id'> | undefined {
   }
   const [, time, after] = LEADING_DURATION.exec(rest) ?? [];
   const before = parseDuration(time ?? '');
-  return after !== undefined && before && IS_NAME.test(after) ? { name: after, duration: before } : { name: rest };
+  return after !== undefined && before && before < HOURS_FROM && IS_NAME.test(after) ? { name: after, duration: before } : { name: rest };
 }
 
 /** Show time and interval are typed as whole numbers. `null` when the text is not one the app accepts. */
