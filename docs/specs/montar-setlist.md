@@ -85,6 +85,7 @@ Não há estado de carregamento: os dados são lidos do próprio aparelho. [ADR 
 - **Armazenamento cheio ou bloqueado:** aviso persistente; a edição continua.
 - **Dados gravados que não dá para ler:** o app avisa, mantém os dados intactos e oferece baixá-los ou começar do zero. [ADR 0002] [dono: 2026-12-29]
 - **Setlist aberta apagada em outra aba:** o app avisa e oferece restaurar ou ir para Minhas setlists. [dono: 2026-12-29]
+- **Edição com o teclado do celular aberto:** só a lista rola, até a **Música** em edição, com todos os campos e o botão Salvar, ficar visível acima do teclado. O resultado do tempo continua no topo. Ao fechar a edição, a **Música** continua à vista. [dono: 2026-12-29]
 - **Sem internet:** tudo funciona depois da primeira visita, sem aviso.
 
 **Acessibilidade:**
@@ -95,6 +96,7 @@ Não há estado de carregamento: os dados são lidos do próprio aparelho. [ADR 
 - **Conferência e Mover para a posição:** padrão Dialog (Modal); ao fechar, o foco volta para onde estava ou para a **Música** movida. [dono: 2026-12-29]
 - **Anúncios, sem interromper:** **Música** adicionada, posição depois de mover, resultado do tempo depois de cada mudança, apagar, desfazer e copiar. [dono: 2026-12-29]
 - **Foco ao apagar:** vai para a **Música** seguinte; sem ela, para a anterior; em lista vazia, para o campo de nome. [dono: 2026-12-29]
+- **Teclado do celular:** numérico onde só se digita número: duração, **Tempo do show**, **Intervalo** e posição. Na duração, `345` vale 3:45, porque o teclado numérico do iPhone não tem dois-pontos. [dono: 2026-12-29]
 - **Alvos:** 44 px nas ações principais. [persona: quem organiza o show]
 - **Tarefas principais** por teclado, leitor de tela e ampliação: [accessibility.md](../ux/accessibility.md).
 

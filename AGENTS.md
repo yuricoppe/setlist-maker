@@ -73,7 +73,7 @@ Um montador de setlist para quem organiza o show de uma banda: monta a lista de 
 - Weight: light (see the docs-conventions skill)
 - Decision mode: ask (see `docs/OPEN-QUESTIONS.md`)
 - Issue tracker: GitHub Issues at yuricoppe/setlist-maker
-- Design source: none
+- Design source: no Figma; prototype branch `prototype/direcao-setlist`, direction D (see the spec and `docs/ux/design-system.md`)
 - Public contributions: yes
 - Deploy: none yet; Vercel (static, preview per pull request) once the stack ticket lands
 
