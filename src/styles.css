@@ -75,6 +75,7 @@ ol {
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
+  position: relative;
 }
 
 .top {
@@ -196,7 +197,8 @@ ol {
   flex-wrap: wrap;
   gap: 0 var(--space-3);
   min-height: max(var(--target-band), calc(min(var(--minutes), var(--target-band-minutes-max)) * var(--target-band-minute)));
-  padding: var(--space-1) var(--space-4);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4);
+  position: relative;
   transition: background-color var(--motion-fade);
 }
 
@@ -204,6 +206,142 @@ ol {
   background: var(--color-stage);
   border-bottom: 1px solid var(--color-line-off);
   color: var(--color-text-off);
+}
+
+.swipe {
+  overflow: hidden;
+  position: relative;
+}
+
+.swipe .band {
+  cursor: pointer;
+  /* The browser scrolls and zooms; moving sideways is a gesture of the app. */
+  touch-action: pan-y pinch-zoom;
+}
+
+/* What a swipe is about to do, under the band. */
+.swipe::before {
+  align-items: center;
+  display: flex;
+  font-weight: var(--weight-strong);
+  inset: 0;
+  padding: 0 var(--space-4);
+  position: absolute;
+}
+
+.swipe[data-swipe='left']::before {
+  background: var(--color-delete);
+  content: 'Apagar';
+  content: 'Apagar' / '';
+  justify-content: flex-end;
+}
+
+.swipe[data-swipe='right']::before {
+  background: var(--color-edit);
+  content: 'Editar';
+  content: 'Editar' / '';
+}
+
+/* A deleted song on its way out. */
+.leaving {
+  inset-inline: 0;
+  pointer-events: none;
+  position: absolute;
+  z-index: 1;
+}
+
+.pull {
+  align-items: end;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  display: flex;
+  font-weight: var(--weight-strong);
+  height: 0;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.pull span {
+  padding: var(--space-3);
+}
+
+.pull[data-ready] span:first-child,
+.pull:not([data-ready]) span:last-child {
+  display: none;
+}
+
+.more,
+.dismiss {
+  background: none;
+  border: 0;
+  border-radius: var(--radius-control);
+  display: grid;
+  flex: none;
+  height: var(--target-control);
+  padding: 0;
+  place-items: center;
+  width: var(--target-control);
+}
+
+.more[data-hovered],
+.more[aria-expanded='true'],
+.dismiss[data-hovered] {
+  background: var(--color-stage);
+}
+
+.more svg {
+  fill: currentColor;
+  width: 1.25rem;
+}
+
+.dismiss {
+  font-size: var(--size-title);
+}
+
+.menu {
+  min-width: 13rem;
+  padding: var(--space-1);
+}
+
+.menu [role='menuitem'] {
+  align-items: center;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+  display: flex;
+  min-height: var(--target-control);
+  padding: 0 var(--space-3);
+}
+
+.menu .danger {
+  color: var(--color-danger);
+}
+
+.menu [data-focused] {
+  background: var(--color-text);
+  box-shadow: none;
+  color: var(--color-stage);
+  /* Forced colours remove the background: the outline still shows where the focus is. */
+  outline: var(--focus-ring) solid transparent;
+}
+
+.menu .danger[data-focused] {
+  color: var(--color-on-focus-danger);
+}
+
+.notice {
+  align-items: center;
+  background: var(--color-panel);
+  border-top: 1px solid var(--color-line);
+  display: flex;
+  flex: none;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2) max(var(--space-2), env(safe-area-inset-bottom)) var(--space-4);
+}
+
+.notice p {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
 .start {
@@ -233,6 +371,12 @@ ol {
   line-height: 1.15;
   min-width: 0;
   overflow-wrap: break-word;
+}
+
+.note {
+  display: block;
+  font-size: var(--size-note);
+  font-weight: var(--weight-text);
 }
 
 .duration {
@@ -303,6 +447,26 @@ ol {
   padding: var(--space-3) var(--space-4) 0;
 }
 
+.edit {
+  align-items: end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  padding: var(--space-1) var(--space-3) var(--space-2) 0;
+  width: 100%;
+}
+
+/* On a band, soft text and the error colour do not have enough contrast. */
+.edit .field,
+.edit .message {
+  color: inherit;
+}
+
+.edit .error:not(:empty) {
+  background: var(--color-stage);
+  padding: var(--space-1) var(--space-2);
+}
+
 .field {
   color: var(--color-text-soft);
   display: grid;
@@ -312,6 +476,11 @@ ol {
 
 .field.wide {
   flex: 1 1 7rem;
+}
+
+.field.full {
+  flex: 1 0 100%;
+  margin-bottom: var(--space-1);
 }
 
 .field input,
@@ -440,6 +609,12 @@ input[aria-invalid='true'] {
 
   .scroll {
     overflow: visible;
+  }
+
+  .notice {
+    bottom: 0;
+    position: sticky;
+    z-index: 1;
   }
 }
 

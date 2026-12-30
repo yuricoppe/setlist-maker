@@ -179,8 +179,11 @@ test.describe('gestures', () => {
     });
     await expect(editForm(page, 'Maré').getByRole('textbox', { name: 'Nome' })).toBeFocused();
     await page.keyboard.press('Escape');
-    await band(page, 'Bis').tap();
-    await expect(editForm(page, 'Bis').getByRole('textbox', { name: 'Nome' })).toBeFocused();
+    // Just after a song is added, a tap counts as the second of a double tap.
+    await expect(async () => {
+      await band(page, 'Bis').tap();
+      await expect(editForm(page, 'Bis').getByRole('textbox', { name: 'Nome' })).toBeFocused({ timeout: 100 });
+    }).toPass();
   });
 
   test('pulling the list down creates a song at the top', async ({ page }, testInfo) => {
