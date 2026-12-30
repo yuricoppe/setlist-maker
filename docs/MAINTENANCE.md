@@ -1,6 +1,6 @@
 # Manutenção
 
-Ainda não há código nem dependências. O principal risco de manutenção será definido com o ADR da stack.
+O principal risco de manutenção é o arrasto próprio, que disputa com a rolagem de cada navegador ([ADR 0003](adr/0003-arrasto-proprio.md)). As versões das dependências são fixas no `package.json`.
 
 ## Rotinas
 
