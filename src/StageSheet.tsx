@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from 'react';
-import type { Song } from './rules';
+import { DEFAULT_NAME, type Song } from './rules';
 
 type Props = {
   name: string;
@@ -58,21 +58,30 @@ export function StageSheet({ name, songs, isOpen, onClose }: Props) {
       </div>
       {breaks.map((start, index) => (
         <section key={start} className="paper" aria-label={`Página ${index + 1} de ${breaks.length}`} style={{ '--fit': size }}>
-          <Page name={name} songs={songs} from={start} to={breaks[index + 1] ?? songs.length} />
+          <Page name={name} songs={songs} from={start} to={breaks[index + 1] ?? songs.length} number={breaks.length > 1 ? `${index + 1} de ${breaks.length}` : undefined} />
         </section>
       ))}
       {/* As wide as the real paper, to find out how much fits. */}
       <section ref={model} className="paper model" aria-hidden="true">
-        <Page name={name} songs={songs} from={0} to={songs.length} />
+        <Page name={name} songs={songs} from={0} to={songs.length} number="1 de 2" />
       </section>
     </aside>
   );
 }
 
-function Page({ name, songs, from, to }: { name: string; songs: Song[]; from: number; to: number }) {
+type PageProps = { name: string; songs: Song[]; from: number; to: number; number: string | undefined };
+
+function Page({ name, songs, from, to, number }: PageProps) {
+  // The name that the app gives says nothing to the band.
+  const title = name.trim() === DEFAULT_NAME ? '' : name.trim();
   return (
     <div>
-      <h2>{name}</h2>
+      {(title || number) && (
+        <header data-named={title !== '' || undefined}>
+          {title && <h2>{title}</h2>}
+          {number && <span>{number}</span>}
+        </header>
+      )}
       <ol>
         {songs.slice(from, to).map((song, index) => (
           <li key={song.id}>
@@ -116,37 +125,44 @@ function measure(model: HTMLElement | null, setFit: Dispatch<SetStateAction<Fit>
   setFit((old) => (old.size === found.size && old.breaks.join() === found.breaks.join() ? old : found));
 }
 
-const heightOf = (from: Element, to: Element) => to.getBoundingClientRect().bottom - from.getBoundingClientRect().top;
-
 function findFit(paper: HTMLElement): Fit {
-  const title = paper.querySelector('h2')!;
   const rows = [...paper.querySelectorAll('li')];
-  const { paddingTop, paddingBottom } = getComputedStyle(title.parentElement!);
+  const page = paper.firstElementChild!;
+  const { paddingTop, paddingBottom } = getComputedStyle(page);
+  const top = page.getBoundingClientRect().top + parseFloat(paddingTop);
   const room = parseFloat(getComputedStyle(paper).minHeight) - parseFloat(paddingTop) - parseFloat(paddingBottom);
-  // Song 21 goes to a page of its own and changes nothing on the first.
-  const last = rows.slice(0, SONGS_PER_PAGE).at(-1) ?? title;
+  // Song 21 goes to a page of its own.
+  const last = rows.slice(0, SONGS_PER_PAGE).at(-1);
+  if (!last) return { size: 1, breaks: [0] };
   const fits = (step: number) => {
     paper.style.setProperty('--fit', String(step / SIZES));
-    return heightOf(title, last) <= room;
+    return last.getBoundingClientRect().bottom - top <= room;
   };
-  let low = 0;
-  let high = SIZES;
-  while (low < high) {
-    const middle = Math.ceil((low + high) / 2);
-    if (fits(middle)) low = middle;
-    else high = middle - 1;
-  }
-  const size = low / SIZES;
-  paper.style.setProperty('--fit', String(size));
+  const largest = () => {
+    let low = 0;
+    let high = SIZES;
+    while (low < high) {
+      const middle = Math.ceil((low + high) / 2);
+      if (fits(middle)) low = middle;
+      else high = middle - 1;
+    }
+    return low;
+  };
 
-  const [first] = rows;
-  if (!first) return { size, breaks: [0] };
-  const heading = first.getBoundingClientRect().top - title.getBoundingClientRect().top;
+  // A page alone has no number, and then a setlist with no name has nothing above the songs.
+  paper.dataset.alone = '';
+  const alone = largest();
+  if (rows.length <= SONGS_PER_PAGE && fits(alone)) return { size: alone / SIZES, breaks: [0] };
+
+  delete paper.dataset.alone;
+  const size = largest() / SIZES;
+  paper.style.setProperty('--fit', String(size));
+  const heading = rows[0]!.getBoundingClientRect().top - top;
   const breaks = [0];
   rows.forEach((row, index) => {
     const start = breaks.at(-1)!;
-    const isFull = index - start === SONGS_PER_PAGE || heading + heightOf(rows[start]!, row) > room;
-    if (index > start && isFull) breaks.push(index);
+    const height = heading + row.getBoundingClientRect().bottom - rows[start]!.getBoundingClientRect().top;
+    if (index > start && (index - start === SONGS_PER_PAGE || height > room)) breaks.push(index);
   });
   return { size, breaks };
 }
