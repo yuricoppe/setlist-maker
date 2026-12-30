@@ -281,7 +281,7 @@ test('coming back to Minhas setlists finds it where it was', async ({ page, cont
   await link.scrollIntoViewIfNeeded();
   const before = (await link.boundingBox())!.y;
   await link.click();
-  await expect(page.getByRole('heading', { name: 'Show 20' }), 'it says which one opened').toBeFocused();
+  await expect(page.getByRole('heading', { level: 1, name: 'Show 20' }), 'it says which one opened').toBeFocused();
   const other = await context.newPage();
   await other.goto('/#/setlist/x3');
   await expect(setlistName(other)).toHaveValue('Show 3');
@@ -294,9 +294,16 @@ test('a second tap does nothing on the screen that just opened', async ({ page }
   await start(page);
   await toSetlists(page).click();
   const box = (await items(page).first().boundingBox())!;
-  await page.mouse.click(box.x + 60, box.y + box.height / 2);
+  await page.mouse.move(box.x + 60, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.up();
   await expect(songRows(page)).toHaveCount(1);
-  await page.evaluate(() => document.querySelector<HTMLElement>('[data-song] .band .song')!.click());
+  await page.evaluate(() => {
+    // Whatever opened, a song is under the finger.
+    Object.assign(document.querySelector<HTMLElement>('[data-song]')!.style, { inset: '0', position: 'fixed' });
+  });
+  await page.mouse.down();
+  await page.mouse.up();
   await expect(page.getByRole('form', { name: /Editar/ })).toBeHidden();
 });
 

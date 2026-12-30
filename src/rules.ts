@@ -224,6 +224,9 @@ export function copyOf(setlist: Setlist, id: string): Setlist {
 /** The name is blank while the person is changing it. */
 export const nameOf = ({ name }: Pick<Setlist, 'name'>) => name.trim() || DEFAULT_NAME;
 
+/** Nothing in it would be missed. */
+export const isBlank = ({ name, songs, showTime }: Setlist) => name === DEFAULT_NAME && songs.length === 0 && showTime === undefined;
+
 /** `15 músicas, passa 9 min` */
 export function summary({ songs, interval, showTime }: Setlist): string {
   if (songs.length === 0) return 'sem músicas';

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { MenuItem } from 'react-aria-components';
 import { DateDialog } from './DateDialog';
@@ -13,8 +13,8 @@ import { useUndoKey } from './useUndoKey';
 
 type Props = {
   setlists: Setlist[];
-  /** The one the person comes from. */
-  openId: string | undefined;
+  /** The setlist that was open in this tab. */
+  cameFrom: string | undefined;
   isSaved: boolean;
   onNew: () => void;
   onCopy: (copy: Setlist) => void;
@@ -25,25 +25,38 @@ type Props = {
 
 /** The colours go through the whole scale in this many setlists, or in all of them when there are more. */
 const SCALE = 7;
+/** How far the list was scrolled when it was left. */
+let scrolled = 0;
 /** `2027-01-17`, where the person is. */
 const todayHere = () => new Date().toLocaleDateString('sv');
 
-export function Setlists({ setlists, openId, isSaved, onNew, onCopy, onChange, onDelete, onRestore }: Props) {
+export function Setlists({ setlists, cameFrom, isSaved, onNew, onCopy, onChange, onDelete, onRestore }: Props) {
   const today = todayHere();
   const rows = inShowOrder(setlists, today);
   const [dating, setDating] = useState<string | null>(null);
   /** The last deletion, until the next change. Another tab may have brought it back. */
   const [last, setLast] = useState<{ setlist: Setlist; index: number; neighbour: string | undefined } | null>(null);
   const deleted = last && !setlists.some(({ id }) => id === last.setlist.id) ? last : null;
+  if (last && !deleted) setLast(null);
   const [said, setSaid] = useState('');
   const list = useRef<HTMLElement>(null);
   const create = useRef<HTMLButtonElement>(null);
   const dated = setlists.find(({ id }) => id === dating);
 
   const from = useRef<HTMLAnchorElement>(null);
-  useEffect(() => {
-    if (document.documentElement.dataset.moved) (from.current ?? create.current)?.focus();
+  useLayoutEffect(() => {
+    list.current!.scrollTop = scrolled;
   }, []);
+  useEffect(() => {
+    if (!document.documentElement.dataset.moved) return;
+    (from.current ?? create.current)?.focus({ preventScroll: true });
+    from.current?.scrollIntoView({ block: 'nearest' });
+  }, []);
+  const isOffering = deleted !== null;
+  useEffect(() => {
+    // A notice takes its height from the list, and must not cover what has the focus.
+    if ((!isSaved || isOffering) && list.current!.contains(document.activeElement)) document.activeElement!.scrollIntoView({ block: 'nearest' });
+  }, [isSaved, isOffering]);
   const focusMenu = (id: string | undefined, options?: FocusOptions) => {
     const row = id === undefined ? null : findSong(list.current!, id);
     (row?.querySelector<HTMLElement>('.more') ?? create.current)?.focus(options);
@@ -88,6 +101,9 @@ export function Setlists({ setlists, openId, isSaved, onNew, onCopy, onChange, o
       }),
     );
     focusMenu(id);
+    const moved = inShowOrder(setlists.map((setlist) => (setlist.id === id ? { ...setlist, date } : setlist)), today);
+    const position = moved.findIndex((setlist) => setlist.id === id);
+    setSaid(`${nameOf(moved[position]!)}, ${date === undefined ? 'sem data' : formatDate(date, today)}, posição ${position + 1} de ${moved.length}`);
   };
 
   return (
@@ -96,7 +112,7 @@ export function Setlists({ setlists, openId, isSaved, onNew, onCopy, onChange, o
         <header className="top">
           <h1>Minhas setlists</h1>
         </header>
-        <main ref={list} className="scroll">
+        <main ref={list} className="scroll" onScroll={(event) => (scrolled = event.currentTarget.scrollTop)}>
           {rows.length === 0 ? (
             <div className="empty">
               <p>Nenhuma setlist por aqui.</p>
@@ -107,7 +123,7 @@ export function Setlists({ setlists, openId, isSaved, onNew, onCopy, onChange, o
                 <li key={setlist.id} data-song={setlist.id}>
                   <div className="swipe">
                     <div className="band" style={{ '--heat': heatColour(index / Math.max(SCALE - 1, rows.length - 1)) }}>
-                      <a ref={setlist.id === openId ? from : undefined} href={setlistPath(setlist.id)}>
+                      <a ref={setlist.id === cameFrom ? from : undefined} href={setlistPath(setlist.id)}>
                         <span className="song">
                           <span>{nameOf(setlist)}</span>
                           <span className="note">{summary(setlist)}</span>

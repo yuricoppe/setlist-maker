@@ -6,7 +6,7 @@ import { CopyDialog } from './CopyDialog';
 import { EditSong } from './EditSong';
 import { findSong, glide, removeSong, returnSong } from './listMotion';
 import { Notice } from './Notice';
-import { countSongs, DEFAULT_NAME, formatDuration, minutesOf, moveSong, schedule, setlistText, totalDuration, verdict, type Setlist, type Song } from './rules';
+import { countSongs, DEFAULT_NAME, formatDuration, minutesOf, moveSong, nameOf, schedule, setlistText, totalDuration, verdict, type Setlist, type Song } from './rules';
 import { MoveDialog } from './MoveDialog';
 import { NumberSetting } from './NumberSetting';
 import { PasteDialog } from './PasteDialog';
@@ -58,9 +58,8 @@ export function OpenSetlist({ setlist, onChange, isSaved, isSheetOpen }: Props) 
   /** What had the focus before the dialog to paste or to copy opened. */
   const openedFrom = useRef<HTMLElement>(null);
   const sheetButton = useRef<HTMLButtonElement>(null);
-  const setlists = useRef<HTMLAnchorElement>(null);
-  const { id: openId } = setlist;
-  const leaveSheet = useCallback(() => closeSheet(openId), [openId]);
+  const title = useRef<HTMLHeadingElement>(null);
+  const leaveSheet = useCallback(() => closeSheet(setlist.id), [setlist.id]);
   const focusSheetButton = useCallback(() => sheetButton.current?.focus({ preventScroll: true }), []);
   const lastAdded = useRef(-Infinity);
   const lastEdited = useRef<string>(undefined);
@@ -297,7 +296,7 @@ export function OpenSetlist({ setlist, onChange, isSaved, isSheetOpen }: Props) 
 
   useEffect(() => {
     // Coming from another screen. An empty setlist is ready to type in instead.
-    if (document.activeElement === document.body && document.documentElement.dataset.moved) setlists.current?.focus();
+    if (document.activeElement === document.body && document.documentElement.dataset.moved) title.current?.focus({ preventScroll: true });
   }, []);
 
   // The warning takes its height from the end of the list, where the person may be typing.
@@ -382,9 +381,11 @@ export function OpenSetlist({ setlist, onChange, isSaved, isSheetOpen }: Props) 
       <div className="app">
         <div className="layout">
           <header className="top">
-            <h1 className="hidden-text">Setlist Maker</h1>
+            <h1 ref={title} className="hidden-text" tabIndex={-1}>
+              {nameOf(setlist)}
+            </h1>
             <div className="bar">
-              <a ref={setlists} className="back" href={SETLISTS}>
+              <a className="back" href={SETLISTS}>
                 <span aria-hidden="true">‹ </span>Minhas setlists
               </a>
               <input
@@ -532,7 +533,7 @@ export function OpenSetlist({ setlist, onChange, isSaved, isSheetOpen }: Props) 
               Colar lista
             </button>
             {copyButton}
-            <button ref={sheetButton} type="button" className="button main open-sheet" disabled={isEmpty} onClick={() => openSheet(openId)}>
+            <button ref={sheetButton} type="button" className="button main open-sheet" disabled={isEmpty} onClick={() => openSheet(setlist.id)}>
               Folha de palco
             </button>
           </div>

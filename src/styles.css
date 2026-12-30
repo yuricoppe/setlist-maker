@@ -86,7 +86,8 @@ ol {
 .bar {
   align-items: center;
   display: flex;
-  gap: var(--space-2);
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
 }
 
 .back {
@@ -95,7 +96,8 @@ ol {
   display: flex;
   flex: none;
   min-height: var(--target-control);
-  padding-right: var(--space-2);
+  margin-left: calc(-1 * var(--space-2));
+  padding-inline: var(--space-2);
   text-decoration: none;
   white-space: pre;
 }
@@ -104,9 +106,11 @@ ol {
   color: var(--color-text);
 }
 
+/* With larger text the name takes a line of its own. */
 .setlist-name {
   background: none;
   border: 0;
+  flex: 1 1 8rem;
   font-weight: var(--weight-strong);
   min-height: var(--target-control);
   min-width: 0;
@@ -564,6 +568,10 @@ a.button {
   text-decoration: none;
 }
 
+.setlists .song {
+  flex-basis: 12rem;
+}
+
 .setlists time {
   font-size: var(--size-duration);
   font-weight: var(--weight-song);
@@ -818,7 +826,8 @@ textarea[aria-invalid='true'] {
 }
 
 @starting-style {
-  [data-moved] .app {
+  [data-moved] .app,
+  [data-moved] .app + .sheet {
     opacity: 0;
   }
 }

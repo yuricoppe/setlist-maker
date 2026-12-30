@@ -32,7 +32,7 @@ test('the empty setlist is ready to type in, in Portuguese and with no script er
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.reload();
-  await expect(page.getByRole('heading', { level: 1, name: 'Setlist Maker' })).toBeAttached();
+  await expect(page.getByRole('heading', { level: 1, name: 'Setlist sem nome' })).toBeAttached();
   await expect(page.getByText('Sua setlist começa aqui.')).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Nome da setlist' })).toHaveValue('Setlist sem nome');
   await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');

@@ -5,7 +5,8 @@ import { DEFAULT_INTERVAL, DEFAULT_NAME, isDate, type Setlist, type Song } from 
 export type Data = { openId?: string; setlists: Setlist[] };
 
 export type Loaded =
-  | { kind: 'ready'; data: Data; canSave: boolean }
+  /** `discarded` is what the person chose to replace. */
+  | { kind: 'ready'; data: Data; canSave: boolean; discarded?: string }
   /** Something is stored and this version cannot read it. It must not be overwritten without the person's say. */
   | { kind: 'unreadable'; text: string };
 
@@ -49,14 +50,38 @@ export function onSavedElsewhere(callback: (loaded: Loaded) => void): () => void
   };
 }
 
-/** Whether it was saved. It fails when storage is full or blocked. */
-export function save(data: Data): boolean {
+/** `failed` when storage is full or blocked. */
+export type Saved = { kind: 'saved'; data: Data } | { kind: 'failed' } | { kind: 'unreadable'; text: string };
+
+/** Saves what changed since `base`, the last data this tab saved or read, on top of what other tabs have saved. */
+export function save(data: Data, base: Data, discarded?: string): Saved {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ version: VERSION, ...data }));
-    return true;
+    const text = localStorage.getItem(KEY);
+    let merged = data;
+    if (text !== null && text !== discarded) {
+      const stored = decode(text);
+      if (!stored) return { kind: 'unreadable', text };
+      merged = merge(base, data, stored);
+    }
+    localStorage.setItem(KEY, JSON.stringify({ version: VERSION, ...merged }));
+    return { kind: 'saved', data: merged };
   } catch {
-    return false;
+    return { kind: 'failed' };
   }
+}
+
+/** The changes from `base` to `mine` win over `theirs`, one setlist at a time. A setlist that did not change is the same object. */
+export function merge(base: Data, mine: Data, theirs: Data): Data {
+  const isMine = (setlist: Setlist) => !base.setlists.includes(setlist);
+  const hasDeleted = ({ id }: Setlist) => base.setlists.some((each) => each.id === id) && !mine.setlists.some((each) => each.id === id);
+  if (mine.openId === base.openId && !mine.setlists.some(isMine) && !base.setlists.some(hasDeleted)) return theirs;
+
+  const changed = new Map(mine.setlists.filter(isMine).map((setlist) => [setlist.id, setlist]));
+  const setlists = theirs.setlists.filter((setlist) => !hasDeleted(setlist)).map((setlist) => changed.get(setlist.id) ?? setlist);
+  mine.setlists.forEach((setlist, index) => {
+    if (isMine(setlist) && !setlists.some(({ id }) => id === setlist.id)) setlists.splice(index, 0, setlist);
+  });
+  return { openId: mine.openId === base.openId ? theirs.openId : mine.openId, setlists };
 }
 
 export function newData(): Data {
@@ -81,15 +106,20 @@ function decode(text: string): Data | null {
   if (!isRecord(value) || (value.version !== 1 && value.version !== VERSION)) return null;
   const { openId, setlists } = value;
   if ((openId !== undefined && typeof openId !== 'string') || !Array.isArray(setlists) || !setlists.every(isSetlist)) return null;
+  if (new Set(setlists.map(({ id }) => id)).size < setlists.length) return null;
   // The first version always had the open setlist.
   if (value.version === 1 && !setlists.some((setlist) => setlist.id === openId)) return null;
   return { openId, setlists };
 }
 
+/** The id is part of the address of the setlist. */
+const ID = /^[\w-]+$/;
+
 function isSetlist(value: unknown): value is Setlist {
   return (
     isRecord(value) &&
     typeof value.id === 'string' &&
+    ID.test(value.id) &&
     typeof value.name === 'string' &&
     isSeconds(value.interval) &&
     (value.date === undefined || isDate(value.date)) &&

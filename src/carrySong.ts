@@ -67,6 +67,8 @@ export function carrySong(list: HTMLElement, song: HTMLElement, startY: number, 
     }
   };
   const draw = (now: number) => {
+    // Another tab may have deleted it.
+    if (!song.isConnected) return;
     const seconds = Math.min(0.05, (now - last) / 1000);
     last = now;
     if (hasMoved) {
@@ -89,6 +91,7 @@ export function carrySong(list: HTMLElement, song: HTMLElement, startY: number, 
     drop(change: () => void) {
       cancelAnimationFrame(frame);
       delete list.dataset.carrying;
+      if (!song.isConnected) return change();
       // On the screen, because the change may scroll the list.
       const onScreen = (top: number) => top + topOf(list) - list.scrollTop;
       const seen = onScreen(topInList());

@@ -1,4 +1,11 @@
-export function UnreadableData({ text, onStartOver }: { text: string; onStartOver: () => void }) {
+import { useEffect } from 'react';
+import { onSavedElsewhere, type Loaded } from './storage';
+
+type Props = { text: string; onStartOver: () => void; onChanged: (loaded: Loaded) => void };
+
+export function UnreadableData({ text, onStartOver, onChanged }: Props) {
+  // Another tab may start over first, or bring good data back.
+  useEffect(() => onSavedElsewhere(onChanged), [onChanged]);
   const download = () => {
     const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
     const link = document.createElement('a');
