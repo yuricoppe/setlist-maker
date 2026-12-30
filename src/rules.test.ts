@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { formatDuration, moveSong, parseDuration, parseWholeNumber, schedule, totalDuration, verdict } from './rules';
+import { formatDuration, moveSong, parseDuration, parseSongs, parseWholeNumber, schedule, totalDuration, verdict } from './rules';
 
 const songs = (...durations: (number | undefined)[]) =>
   durations.map((duration, i) => ({ id: String(i), name: `Música ${i}`, duration }));
@@ -122,5 +122,56 @@ describe('order', () => {
     expect(order('1', 9)).toBe('0231');
     expect(order('2', -1)).toBe('2013');
     expect(order('gone', 1)).toBe('0123');
+  });
+});
+
+describe('pasted list', () => {
+  const read = (...lines: string[]) => parseSongs(lines.join('\n'));
+
+  test('one song a line, with its duration and what comes after it as the note', () => {
+    expect(read('Abertura 2:15', '', '  Asfalto Quente 3.18 capo na 2 ', 'Maré')).toEqual([
+      { name: 'Abertura', duration: 135 },
+      { name: 'Asfalto Quente', duration: 198, note: 'capo na 2' },
+      { name: 'Maré' },
+    ]);
+    expect(parseSongs('Abertura 2:15\r\nMaré\rBis')).toHaveLength(3);
+  });
+
+  test.each(['1. Maré', '12) Maré', '3 - Maré', '4.Maré', '- Maré', '– Maré', '• Maré', '* Maré', '\u200e1. Maré'])('%j loses its numbering or bullet', (line) => {
+    expect(read('Abertura', line)[1]).toEqual({ name: 'Maré' });
+  });
+
+  test.each(['Blink 182', '99 Luftballons', 'Quarto 345', '22-20 Blues', '1979', '3.45', 'Maré 3:75', 'Maré 1:02:30', 'Ré:3:45x'])('%j is all name', (line) => {
+    expect(read(line)).toEqual([{ name: line }]);
+  });
+
+  test.each(['Maré - 3:45', 'Maré – 3:45', 'Maré (3:45)', 'Maré\t3:45', 'Maré: 3:45', 'Maré | 3:45'])('%j has a clean name and a duration', (line) => {
+    expect(read(line)).toEqual([{ name: 'Maré', duration: 225 }]);
+  });
+
+  test('the text the app copies: the name of the setlist is not a song, and --:-- is no duration', () => {
+    expect(read('*Sexta no bar*', '1. Abertura 2:15', '2. Maré --:-- em ré')).toEqual([{ name: 'Abertura', duration: 135 }, { name: 'Maré', note: 'em ré' }]);
+    expect(read('Abertura', '*Bis*'), 'bold further down is a song').toEqual([{ name: 'Abertura' }, { name: 'Bis' }]);
+  });
+
+  test('lines with no letter or number are not songs', () => {
+    expect(read('---', '...', '*', '1.', '\u200b', '')).toEqual([]);
+  });
+
+  test('any text gives songs the app can keep, and soon', () => {
+    const pieces = ['1. ', '- ', '*', ' ', '\t', '\n', '\r\n', '3:45', '99:59', '0:00', '--:--', '(', ')', ':', 'Maré', '182', '\0', '\ud83d', '🎸', '\u202e', '\\', '<b>'];
+    let seed = 1;
+    const next = (below: number) => (seed = (seed * 48271) % 2147483647) % below;
+    for (let i = 0; i < 2000; i++) {
+      for (const song of parseSongs(Array.from({ length: next(30) }, () => pieces[next(pieces.length)]).join(''))) {
+        expect(song.name).toMatch(/\S/);
+        expect(song.duration ?? 1).toBeGreaterThan(0);
+      }
+    }
+    for (const piece of pieces) {
+      const start = performance.now();
+      parseSongs(`Maré${piece.repeat(100_000)}x`);
+      expect(performance.now() - start, JSON.stringify(piece)).toBeLessThan(1000);
+    }
   });
 });

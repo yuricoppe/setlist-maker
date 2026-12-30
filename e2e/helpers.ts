@@ -81,6 +81,20 @@ export async function holdAndDrag(page: Page, from: Locator, y: number, beforeLi
   await session.send('Input.dispatchTouchEvent', { type: end, touchPoints: [] });
 }
 
+/** Pastes a text with the real keys, copied from a field that is gone afterwards. */
+export async function paste(page: Page, into: Locator, text: string) {
+  await page.evaluate((value) => {
+    const source = document.body.appendChild(document.createElement('textarea'));
+    source.id = 'clipboard-source';
+    source.value = value;
+    source.select();
+  }, text);
+  await page.keyboard.press('ControlOrMeta+c');
+  await page.evaluate(() => document.getElementById('clipboard-source')!.remove());
+  await into.focus();
+  await page.keyboard.press('ControlOrMeta+v');
+}
+
 /** Slows every animation down, so that its first moment can be seen (Chromium only). */
 export async function setAnimationSpeed(page: Page, playbackRate: number) {
   const session = await page.context().newCDPSession(page);
