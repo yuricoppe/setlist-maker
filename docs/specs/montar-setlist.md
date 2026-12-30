@@ -148,7 +148,7 @@ Botões só com ícone, com nome acessível e dica: alça, "Mover *Nome*"; menu,
 - **O que torna um teste bom aqui:** confere o que a pessoa vê e consegue fazer, não a estrutura dos componentes nem o formato gravado.
 - **Testes de UI:** lista vazia; adicionar só com teclado; colar e conferir; cada resultado do tempo, completo e parcial; reordenar pela alça com teclado e pelo menu; foco depois de mover e apagar; desfazer; falha ao salvar; cópia recusada; folha com 20 e 21 **Músicas**; texto a 200%.
 - **Conferência manual (dono):** arrasto com o dedo, VoiceOver, uma folha impressa e NVDA, se houver um Windows.
-- **Referências:** nenhuma; o repositório ainda não tem código.
+- **Referências:** `src/rules.test.ts` e `e2e/app.spec.ts`.
 
 ## Fora de escopo
 

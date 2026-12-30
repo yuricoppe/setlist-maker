@@ -75,28 +75,32 @@ Um montador de setlist para quem organiza o show de uma banda: monta a lista de 
 - Issue tracker: GitHub Issues at yuricoppe/setlist-maker
 - Design source: no Figma; prototype branch `prototype/direcao-setlist`, direction D (see the spec and `docs/ux/design-system.md`)
 - Public contributions: yes
-- Deploy: none yet; Vercel (static, preview per pull request) once the stack ticket lands
+- Deploy: none yet; Vercel (static, preview per pull request) once #5 links it
 
 Commands (run the ones that cover what you changed):
 
 ```sh
-# install: missing until the stack ADR
-# dev: missing until the stack ADR
-# typecheck: missing until the stack ADR
-# lint: missing until the stack ADR
-# test: missing until the stack ADR
-# e2e: missing until the stack ADR
-# e2e-staged: missing until the stack ADR
-# build: missing until the stack ADR
-# tokens: missing until the stack ADR
+pnpm install                       # once, also: pnpm exec playwright install chromium
+pnpm dev
+pnpm typecheck
+pnpm lint
+pnpm test                          # Vitest, the rules module
+pnpm e2e                           # Playwright; builds and serves the app itself
+E2E_BASE_URL=<url> pnpm e2e        # tests a deployment, no local server
+pnpm build                         # static files in dist/
+# tokens: missing until the first slice builds the screen (#7)
 ```
 
 Layout:
 
-- `docs/`: product, UX and decision docs. No code yet.
+- `src/rules.ts`: every rule of the product (durations, totals, verdict, order, text), with no interface. The interface repeats none of them.
+- `src/`: the app. `e2e/`: Playwright tests of the built app.
+- `docs/`: product, UX and decision docs.
 
 Conventions:
 
 - No backend and no accounts: data stays in the browser. One theme only.
+- Times are in seconds in code.
+- Code is in English and the glossary in Portuguese. Use these names: Música `song`, Show `show`, Tempo do show `showTime`, Intervalo `interval`, Duração total `totalDuration`, Início `start`, Anotação `note`, Folha de palco `stageSheet`, Conferência `pasteReview`. Setlist stays `setlist`.
 
 Docs: `docs/README.md` (index and which source wins when two disagree), `GLOSSARY.md`, `docs/adr/`, `docs/ux/`, `docs/ROADMAP.md`.
