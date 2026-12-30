@@ -91,8 +91,9 @@ export function useListGestures(list: RefObject<HTMLElement | null>, pull: RefOb
     const onEnd = () => finish(false);
     const onCancel = () => finish(true);
     const onClick = (event: MouseEvent) => {
-      const id = songOf(event.target);
-      if (id !== undefined && !isOnControl(event.target)) latest.current.onTap(id);
+      const isOnBand = (event.target as Element).closest('.swipe') !== null;
+      const isSelectingText = getSelection()?.isCollapsed === false;
+      if (isOnBand && !isOnControl(event.target) && !isSelectingText) latest.current.onTap(songOf(event.target)!);
     };
 
     element.addEventListener('touchstart', onStart, { passive: true });

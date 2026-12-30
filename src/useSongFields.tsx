@@ -4,7 +4,17 @@ import { formatDuration, parseDuration, spellDuration } from './rules';
 const NAME_ERROR = 'Digite o nome da música.';
 const DURATION_ERROR = 'Não entendi essa duração. Para 3:45, digite 345.';
 
-type Options = { nameLabel: string; name?: string; duration?: number; onError: (message: string) => void };
+export type Draft = { name: string; duration: string };
+
+type Options = {
+  nameLabel: string;
+  /** The text the fields start with. */
+  initial?: Draft;
+  onType?: (draft: Draft) => void;
+  onError: (message: string) => void;
+  /** Off where a message that comes with the tap on a button would move that button away. */
+  checkOnBlur?: boolean;
+};
 
 type SongFields = {
   fields: ReactNode;
@@ -18,9 +28,9 @@ type SongFields = {
 };
 
 /** The name and the duration of a song, the same to add one and to edit one. */
-export function useSongFields({ nameLabel, onError, ...initial }: Options): SongFields {
-  const [name, setName] = useState(initial.name ?? '');
-  const [duration, setDuration] = useState(initial.duration === undefined ? '' : formatDuration(initial.duration));
+export function useSongFields({ nameLabel, initial, onType, onError, checkOnBlur = true }: Options): SongFields {
+  const [name, setName] = useState(initial?.name ?? '');
+  const [duration, setDuration] = useState(initial?.duration ?? '');
   const [isNameWrong, setIsNameWrong] = useState(false);
   const [isDurationWrong, setIsDurationWrong] = useState(false);
   const nameInput = useRef<HTMLInputElement>(null);
@@ -40,6 +50,7 @@ export function useSongFields({ nameLabel, onError, ...initial }: Options): Song
   const clear = () => {
     setName('');
     setDuration('');
+    onType?.({ name: '', duration: '' });
   };
   const focusName = () => nameInput.current?.focus();
 
@@ -57,6 +68,7 @@ export function useSongFields({ nameLabel, onError, ...initial }: Options): Song
           onChange={(event) => {
             setName(event.target.value);
             setIsNameWrong(false);
+            onType?.({ name: event.target.value, duration });
           }}
         />
       </label>
@@ -74,9 +86,10 @@ export function useSongFields({ nameLabel, onError, ...initial }: Options): Song
           onChange={(event) => {
             setDuration(event.target.value);
             setIsDurationWrong(false);
+            onType?.({ name, duration: event.target.value });
           }}
           onBlur={() => {
-            if (seconds === null) setIsDurationWrong(true);
+            if (seconds === null) setIsDurationWrong(checkOnBlur || isDurationWrong);
             else if (seconds !== undefined) setDuration(formatDuration(seconds));
           }}
         />

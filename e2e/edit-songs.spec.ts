@@ -26,6 +26,11 @@ test("a song's menu opens from the keyboard and names its song", async ({ page }
   await checkState(page, testInfo, 'menu');
   await page.keyboard.press('Escape');
   await expect(button).toBeFocused();
+
+  await button.click();
+  await page.getByRole('menuitem', { name: 'Apagar' }).hover();
+  await expect(page.getByRole('menuitem', { name: 'Apagar' })).toBeFocused();
+  await page.screenshot({ path: testInfo.outputPath('menu-hover.png') });
 });
 
 test('a song is corrected and gets a note, with the keyboard alone', async ({ page }, testInfo) => {
@@ -142,20 +147,91 @@ test('the whole edit form stays above the keyboard, with the verdict on top', as
   await expect(menuButton(page, 'Música 12')).toBeInViewport();
 });
 
-test('a deleted song slides out, and only then the songs below move up', async ({ page }) => {
-  const top = async (row: number) => Math.round((await songRows(page).nth(row).boundingBox())!.y);
-  const [first, second] = [await top(0), await top(1)];
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await menuButton(page, 'Abertura').click();
-  // Slows every animation down, so that the first moment can be seen.
+/** Slows every animation down, so that its first moment can be seen. */
+async function setAnimationSpeed(page: Page, playbackRate: number) {
   const session = await page.context().newCDPSession(page);
   await session.send('Animation.enable');
-  await session.send('Animation.setPlaybackRate', { playbackRate: 0.05 });
+  await session.send('Animation.setPlaybackRate', { playbackRate });
+}
+
+test('a deleted song slides out, and only then the songs below and the end of the show move up', async ({ page }) => {
+  await setShowTime(page, '8');
+  const places = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('.end-of-show, .song')].map((line) => `${line.textContent} ${Math.round(line.getBoundingClientRect().y)}`),
+    );
+  await expect(page.getByText('Fim dos 8 min')).toBeVisible();
+  const before = await places();
+  await menuButton(page, 'Maré').click();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await setAnimationSpeed(page, 0.05);
   await page.getByRole('menuitem', { name: 'Apagar' }).click();
   await expect(songRows(page), 'the song is already gone').toHaveCount(2);
-  expect(await top(0)).toBe(second);
-  await session.send('Animation.setPlaybackRate', { playbackRate: 10 });
-  await expect.poll(() => top(0)).toBe(first);
+  expect(before, 'nothing else has moved yet').toEqual(expect.arrayContaining((await places()).filter((place) => !place.startsWith('Maré'))));
+  await setAnimationSpeed(page, 10);
+  await expect.poll(async () => (await places()).at(-1)).not.toBe(before.at(-1));
+});
+
+test('a song keeps its colour when its fields open', async ({ page }) => {
+  const colour = () => page.evaluate(() => getComputedStyle(document.querySelectorAll('.band')[1]!).backgroundColor);
+  const before = await colour();
+  await menuButton(page, 'Maré').click();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await setAnimationSpeed(page, 0.05);
+  await page.getByRole('menuitem', { name: 'Editar' }).click();
+  await expect(editForm(page, 'Maré')).toBeVisible();
+  expect(await colour()).toBe(before);
+});
+
+test('focus goes to the next song even while it is being edited', async ({ page }) => {
+  await page.getByRole('button', { name: 'Fechar' }).click();
+  await chooseInMenu(page, 'Bis', 'Editar');
+  await chooseInMenu(page, 'Maré', 'Apagar');
+  await expect(editForm(page, 'Bis').getByRole('textbox', { name: 'Nome' })).toBeFocused();
+});
+
+test('undo is one key away, and stays when a setting is opened and left as it was', async ({ page }) => {
+  await chooseInMenu(page, 'Maré', 'Apagar');
+  await page.getByRole('button', { name: /Intervalo/ }).click();
+  await expect(page.getByRole('textbox', { name: /Intervalo/ })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: /Intervalo/ })).toBeFocused();
+  await expect(undo(page)).toBeVisible();
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(songRows(page)).toHaveCount(3);
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(songRows(page)).toHaveCount(3);
+});
+
+test('a wrong duration does not move the buttons away from a tap', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await chooseInMenu(page, 'Maré', 'Editar');
+  await editForm(page, 'Maré').getByRole('textbox', { name: 'Duração' }).fill('3:75');
+  await page.getByRole('button', { name: 'Cancelar' }).click({ position: { x: 20, y: 3 } });
+  await expect(editForm(page, 'Maré')).toBeHidden();
+});
+
+test('typed text survives the fields closing', async ({ page }) => {
+  await nameField(page).fill('Corre');
+  await durationField(page).fill('3:20');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Adicionar música' }).click();
+  await expect(nameField(page)).toHaveValue('Corre');
+  await nameField(page).fill('');
+  for (const song of ['Abertura', 'Maré', 'Bis']) await chooseInMenu(page, song, 'Apagar');
+  await nameField(page).fill('Vento Sul');
+  await undo(page).click();
+  await expect(nameField(page)).toHaveValue('Vento Sul');
+  await expect(durationField(page)).toHaveValue('3:20');
+});
+
+test('the menu buttons share a column on the narrowest phones', async ({ page }) => {
+  await addSongs(page, ['O Dia em que a Cidade Inteira Parou']);
+  for (const width of [320, 360]) {
+    await page.setViewportSize({ width, height: 640 });
+    const columns = await page.getByRole('button', { name: /Mais ações/ }).evaluateAll((buttons) => buttons.map((each) => each.getBoundingClientRect().right));
+    expect(new Set(columns).size, `${width} px`).toBe(1);
+  }
 });
 
 test.describe('gestures', () => {
@@ -199,6 +275,19 @@ test.describe('gestures', () => {
     await page.keyboard.press('Enter');
     await expect(songRows(page)).toHaveText([/Intro/, /Abertura/, /Maré/, /Bis/]);
     await expect(announced(page, 'Intro adicionada, posição 1 de 4')).toBeAttached();
+  });
+
+  test('fields closed or a hint dismissed leave the focus on screen', async ({ page }) => {
+    await addSongs(page, ...Array.from({ length: 30 }, (_, i): [string, string] => [`Música ${i + 1}`, '3:30']));
+    await songRows(page).first().scrollIntoViewIfNeeded();
+    await swipe(page, band(page, 'Abertura'), { y: 160 });
+    await page.keyboard.press('Escape');
+    await expect(page.locator(':focus')).toBeInViewport();
+    await chooseInMenu(page, 'Música 25', 'Editar');
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Dispensar' }).tap();
+    await expect(menuButton(page, 'Música 25')).toBeFocused();
+    await expect(page.locator(':focus')).toBeInViewport();
   });
 
   test('dragging up and down a long list only scrolls it', async ({ page }) => {

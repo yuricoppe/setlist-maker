@@ -2,13 +2,15 @@ import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { AddSong } from './AddSong';
 import { EditSong } from './EditSong';
-import { findSong, removeSong, returnSong } from './listMotion';
+import { findSong, glide, removeSong, returnSong } from './listMotion';
 import { Notice } from './Notice';
 import { DEFAULT_NAME, formatDuration, minutesOf, schedule, totalDuration, verdict, type Setlist, type Song } from './rules';
 import { NumberSetting } from './NumberSetting';
 import { SongRow } from './SongRow';
 import { knowsGesture, learnGesture, newId, type Gesture } from './storage';
 import { useListGestures } from './useListGestures';
+import type { Draft } from './useSongFields';
+import { useUndoKey } from './useUndoKey';
 import { VerdictIcon } from './VerdictIcon';
 
 type Props = { setlist: Setlist; onChange: (update: (setlist: Setlist) => Setlist) => void; isSaved: boolean };
@@ -31,12 +33,14 @@ export function OpenSetlist({ setlist, onChange, isSaved }: Props) {
   /** The last deletion, until the next change. */
   const [deleted, setDeleted] = useState<{ song: Song; index: number } | null>(null);
   const [hint, setHint] = useState<Gesture | null>(null);
+  const [draft, setDraft] = useState<Draft>({ name: '', duration: '' });
   const [said, setSaid] = useState('');
   const list = useRef<HTMLElement>(null);
   const pull = useRef<HTMLDivElement>(null);
   const adder = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   const lastAdded = useRef(-Infinity);
+  const lastEdited = useRef<string>(undefined);
   const total = totalDuration(songs, interval);
   const result = verdict(total, showTime);
   const rows = schedule(songs, interval, showTime);
@@ -54,9 +58,20 @@ export function OpenSetlist({ setlist, onChange, isSaved }: Props) {
   const setSongs = (update: (songs: Song[]) => Song[]) => change((old) => ({ ...old, songs: update(old.songs) }));
 
   const focusSong = (id: string | undefined, options?: FocusOptions) => {
-    const button = id !== undefined && list.current && findSong(list.current, id)?.querySelector<HTMLElement>('.more');
-    if (button) button.focus(options);
-    else adder.current?.querySelector('input')?.focus(options);
+    const row = id !== undefined && list.current ? findSong(list.current, id) : null;
+    // A song being edited has no menu button: its first field stands for it.
+    (row ?? adder.current)?.querySelector<HTMLElement>('.more, input')?.focus(options);
+  };
+  /** For when something closes away from the list: the focus goes to this song, or to one on screen, and nothing scrolls. */
+  const focusInView = (id: string | undefined) => {
+    const area = list.current!.getBoundingClientRect();
+    const isInView = (row: HTMLElement | null) => {
+      const box = row?.getBoundingClientRect();
+      return box !== undefined && box.top >= area.top && box.bottom <= Math.min(area.bottom, window.innerHeight);
+    };
+    const row = id === undefined ? null : findSong(list.current!, id);
+    const target = isInView(row) ? row : [...list.current!.querySelectorAll<HTMLElement>('[data-song]')].find(isInView);
+    focusSong((target ?? row)?.dataset.song, { preventScroll: true });
   };
   /** Tells about a gesture once, after the same thing was done another way. */
   const suggest = (gesture: Gesture) => {
@@ -90,30 +105,41 @@ export function OpenSetlist({ setlist, onChange, isSaved }: Props) {
   };
   const toggleFields = () => {
     // The new song pushes this button under the finger.
-    if (isSecondTap()) return;
-    if (adding) return close();
+    if (adding && isSecondTap()) return;
+    if (adding) return closeFields();
     keepAdderInView(() => {
       setHint(null);
       setAdding('end');
     });
   };
-  const close = () => {
+  const closeFields = () => {
     flushSync(() => setAdding(null));
+    if (adding === 'top') return focusSong(songs[0]?.id);
     toggle.current?.focus({ preventScroll: true });
-    if (adding === 'end') suggest('create');
+    if (!deleted) suggest('create');
   };
 
   const edit = (id: string) => {
-    setHint(null);
-    setEditing((old) => (old.includes(id) ? old : [...old, id]));
+    if (!list.current) return;
+    glide(list.current, () =>
+      flushSync(() => {
+        setHint(null);
+        setEditing((old) => (old.includes(id) ? old : [...old, id]));
+      }),
+    );
   };
   const closeEdit = (id: string, apply?: () => void) => {
-    flushSync(() => {
-      apply?.();
-      setEditing((old) => old.filter((each) => each !== id));
+    if (!list.current) return;
+    lastEdited.current = id;
+    glide(list.current, () => {
+      flushSync(() => {
+        apply?.();
+        setEditing((old) => old.filter((each) => each !== id));
+      });
+      focusSong(id);
     });
-    focusSong(id);
-    suggest('edit');
+    // While a deletion can be undone its notice is in the place of the hint.
+    if (apply || !deleted) suggest('edit');
   };
 
   const remove = (id: string) => {
@@ -133,7 +159,11 @@ export function OpenSetlist({ setlist, onChange, isSaved }: Props) {
     if (!deleted || !list.current) return;
     const { song, index } = deleted;
     returnSong(list.current, song.id, () => {
-      flushSync(() => setSongs((old) => old.toSpliced(index, 0, song)));
+      flushSync(() => {
+        setSongs((old) => old.toSpliced(index, 0, song));
+        // On an empty list the fields were open, maybe with something typed.
+        if (isEmpty) setAdding('end');
+      });
       focusSong(song.id);
     });
     say(`${song.name} voltou para a setlist`);
@@ -144,9 +174,11 @@ export function OpenSetlist({ setlist, onChange, isSaved }: Props) {
       setDeleted(null);
       setHint(null);
     });
-    focusSong(songs[Math.min(deleted?.index ?? 0, songs.length - 1)]?.id, { preventScroll: true });
+    focusInView(deleted ? songs[Math.min(deleted.index, songs.length - 1)]?.id : lastEdited.current);
     if (deleted) suggest('delete');
   };
+
+  useUndoKey(deleted !== null, undo);
 
   useListGestures(list, pull, {
     onSwipeLeft: (id) => {
@@ -155,11 +187,11 @@ export function OpenSetlist({ setlist, onChange, isSaved }: Props) {
     },
     onSwipeRight: (id) => {
       learnGesture('edit');
-      flushSync(() => edit(id));
+      edit(id);
     },
     onTap: (id) => {
       // The new song may land under a finger that is tapping twice.
-      if (!isSecondTap()) flushSync(() => edit(id));
+      if (!isSecondTap()) edit(id);
     },
     onPull: isEmpty
       ? undefined
@@ -174,12 +206,14 @@ export function OpenSetlist({ setlist, onChange, isSaved }: Props) {
 
   const fields = (
     <AddSong
-      key={adding}
+      key={adding === 'top' ? 'top' : 'end'}
+      draft={draft}
+      onType={setDraft}
       nameLabel={adding === 'top' ? 'Música no topo' : 'Música'}
       onAdd={add}
       onError={say}
       isSecondTap={isSecondTap}
-      onClose={isEmpty ? undefined : close}
+      onClose={isEmpty ? undefined : closeFields}
     />
   );
 
@@ -252,7 +286,7 @@ export function OpenSetlist({ setlist, onChange, isSaved }: Props) {
           {adding === 'top' && !isEmpty && (
             <>
               {fields}
-              <button type="button" className="toggle" onClick={close}>
+              <button type="button" className="toggle" onClick={closeFields}>
                 Fechar
               </button>
             </>

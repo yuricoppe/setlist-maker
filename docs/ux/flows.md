@@ -56,7 +56,7 @@ Decisões:
 
 - Três caminhos: arrastar por uma alça, subir ou descer uma posição, e mover para uma posição escolhida. Os dois últimos dispensam o arrasto. [dono: 2026-12-29]
 - Gestos: puxar a lista para baixo cria uma **Música** no topo; segurar e arrastar reordena; deslizar para a esquerda apaga, com desfazer; deslizar para a direita edita. Todos têm um caminho visível. As pinças ficam fora, porque disputam com o zoom do navegador. [dono: 2026-12-29]
-- Cada gesto se revela por uma dica curta, depois que a pessoa usa o caminho visível, e a dica não volta depois que o gesto é usado. [dono: 2026-12-29] Cada dica aparece uma vez só, em aparelho com toque, quando a tarefa termina: ao fechar a edição, ao dispensar ou desfazer o aviso de apagar, ao fechar os campos de adicionar.
+- Cada gesto se revela por uma dica curta, depois que a pessoa usa o caminho visível, e a dica não volta depois que o gesto é usado. [dono: 2026-12-29] Cada dica aparece uma vez só, em aparelho com toque, quando a tarefa termina: ao fechar a edição, ao dispensar ou desfazer o aviso de apagar, ao fechar os campos de adicionar. No topo entra uma **Música** por vez, e os campos fecham depois dela.
 - Cada movimento é anunciado: "Música X, posição 3 de 15". [dono: 2026-12-29]
 
 - Em cada **Música** ficam sempre visíveis **Início**, nome, duração e o botão de menu, discreto; a alça aparece com mouse ou foco de teclado, e no toque se segura e arrasta a faixa inteira; a **Anotação**, só quando existe. Editar, subir, descer, mover para uma posição e apagar ficam no menu. [dono: 2026-12-29]

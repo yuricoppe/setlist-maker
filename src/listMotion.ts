@@ -7,16 +7,25 @@ const GLIDE = { duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwa
 const OUT = 'translateX(-100%)';
 
 const isReduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const lines = (list: HTMLElement) => [...list.querySelectorAll<HTMLElement>('[data-song], [data-after-songs]')];
 const topOf = (element: Element) => element.getBoundingClientRect().top;
 
+/** What moves on its own. The end of the show passes from song to song, so it is not part of any of them. */
+function linesOf(list: HTMLElement) {
+  const lines = new Map<string, HTMLElement>();
+  for (const line of list.querySelectorAll<HTMLElement>('[data-song] > :last-child, .end-of-show, [data-after-songs]')) {
+    lines.set(line.matches('.end-of-show') ? 'end of show' : (line.parentElement?.dataset.song ?? 'after songs'), line);
+  }
+  return lines;
+}
+
 /** Applies a change, and lets every line travel from where it was seen to where it is now. */
-function glide(list: HTMLElement, change: () => void, delay: number) {
-  const before = new Map(lines(list).map((line) => [line, topOf(line)]));
+export function glide(list: HTMLElement, change: () => void, delay = 0) {
+  if (isReduced()) return change();
+  const before = new Map([...linesOf(list)].map(([name, line]) => [name, topOf(line)]));
   change();
-  const after = lines(list);
-  for (const line of after) for (const animation of line.getAnimations()) if (animation.id === GLIDE.id) animation.cancel();
-  const moves = after.map((line) => ({ line, distance: (before.get(line) ?? topOf(line)) - topOf(line) }));
+  const after = linesOf(list);
+  for (const line of after.values()) for (const animation of line.getAnimations()) if (animation.id === GLIDE.id) animation.cancel();
+  const moves = [...after].map(([name, line]) => ({ line, distance: (before.get(name) ?? topOf(line)) - topOf(line) }));
   for (const { line, distance } of moves) {
     if (distance !== 0) line.animate([{ transform: `translateY(${distance}px)` }, { transform: 'none' }], { ...GLIDE, delay });
   }
@@ -42,7 +51,7 @@ export function removeSong(list: HTMLElement, id: string, change: () => void) {
 /** The opposite: the list opens the gap and the song comes back the way it left. */
 export function returnSong(list: HTMLElement, id: string, change: () => void) {
   if (isReduced()) return change();
-  glide(list, change, 0);
+  glide(list, change);
   const band = findSong(list, id)?.querySelector('.band');
   band?.animate([{ transform: OUT }, { transform: 'none' }], { ...ARRIVE, delay: GLIDE.duration, fill: 'backwards' });
 }

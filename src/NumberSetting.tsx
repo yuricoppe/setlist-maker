@@ -71,7 +71,7 @@ function NumberField({ label, unit, value, min, optional, error, onChange, onErr
   const undoOnEscape = (event: { key: string }) => {
     if (event.key !== 'Escape') return;
     isCancelled.current = true;
-    onChange(initial.current);
+    if (value !== initial.current) onChange(initial.current);
     setTyped(initial.current === undefined ? '' : String(initial.current));
   };
 

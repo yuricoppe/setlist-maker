@@ -21,30 +21,33 @@ export function SongRow({ row, interval, endOfShow, form, onEdit, onDelete }: Pr
     <li data-song={song.id}>
       {endOfShow !== undefined && <p className="end-of-show">Fim dos {minutesOf(endOfShow)} min</p>}
       {form ? (
-        <div className={className} style={style}>
+        // Its own key: a reused element would fade in from the colour of another.
+        <div key="form" className={className} style={style}>
           {form}
         </div>
       ) : (
-        <div className="swipe">
+        <div key="song" className="swipe">
           <div className={className} style={style}>
-            <span className="start">
-              <ClockIcon />
-              <span className="hidden-text">{startIsMinimum ? 'Começa depois de ' : 'Começa em '}</span>
-              {formatStart(start)}
-              {startIsMinimum && <span aria-hidden="true">+</span>}
-            </span>
-            <span className="song">
-              <span>{song.name}</span>
-              {song.note && <span className="note">{song.note}</span>}
-            </span>
-            {song.duration === undefined ? (
-              <span className="duration missing">sem duração</span>
-            ) : (
-              <span className="duration">
-                {formatDuration(song.duration)}
-                <small> min</small>
+            <div className="details">
+              <span className="start">
+                <ClockIcon />
+                <span className="hidden-text">{startIsMinimum ? 'Começa depois de ' : 'Começa em '}</span>
+                {formatStart(start)}
+                {startIsMinimum && <span aria-hidden="true">+</span>}
               </span>
-            )}
+              <span className="song">
+                <span>{song.name}</span>
+                {song.note && <span className="note">{song.note}</span>}
+              </span>
+              {song.duration === undefined ? (
+                <span className="duration missing">sem duração</span>
+              ) : (
+                <span className="duration">
+                  {formatDuration(song.duration)}
+                  <small> min</small>
+                </span>
+              )}
+            </div>
             <SongMenu song={song.name} onEdit={onEdit} onDelete={onDelete} />
           </div>
         </div>

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Song } from './rules';
+import { formatDuration, type Song } from './rules';
 import { useSongFields } from './useSongFields';
 
 type Props = {
@@ -11,7 +11,12 @@ type Props = {
 
 /** Takes the place of the song on the list. */
 export function EditSong({ song, onSave, onCancel, onError }: Props) {
-  const { fields, messages, read, focusName } = useSongFields({ ...song, nameLabel: 'Nome', onError });
+  const { fields, messages, read, focusName } = useSongFields({
+    nameLabel: 'Nome',
+    initial: { name: song.name, duration: song.duration === undefined ? '' : formatDuration(song.duration) },
+    onError,
+    checkOnBlur: false,
+  });
   const [note, setNote] = useState(song.note ?? '');
   const form = useRef<HTMLFormElement>(null);
   const focusOnOpen = useRef(focusName);

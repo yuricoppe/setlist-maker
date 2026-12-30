@@ -194,8 +194,7 @@ ol {
   align-items: center;
   background: var(--heat);
   display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--space-3);
+  gap: var(--space-1);
   min-height: max(var(--target-band), calc(min(var(--minutes), var(--target-band-minutes-max)) * var(--target-band-minute)));
   padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4);
   position: relative;
@@ -206,6 +205,16 @@ ol {
   background: var(--color-stage);
   border-bottom: 1px solid var(--color-line-off);
   color: var(--color-text-off);
+}
+
+/* Wraps with larger text. The menu button stays out of it, always in the same column. */
+.details {
+  align-items: center;
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  min-width: 0;
 }
 
 .swipe {
@@ -338,6 +347,16 @@ ol {
   padding: var(--space-2) var(--space-2) max(var(--space-2), env(safe-area-inset-bottom)) var(--space-4);
 }
 
+/* A long name is cut here: it was announced, and it comes back whole. */
+.notice b {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+  white-space: nowrap;
+}
+
 .notice p {
   flex: 1;
   min-width: 0;
@@ -365,7 +384,7 @@ ol {
 
 .song {
   /* With larger text the name takes a line of its own instead of breaking inside words. */
-  flex: 1 1 8rem;
+  flex: 1 1 6rem;
   font-size: var(--size-song);
   font-weight: var(--weight-song);
   line-height: 1.15;
@@ -507,7 +526,7 @@ input[aria-invalid='true'] {
   border-width: 3px;
 }
 
-/* Always there, so nothing jumps when a message comes. */
+/* Always there, so a message of one line moves nothing. */
 .message {
   color: var(--color-text-soft);
   flex: 1 0 100%;
