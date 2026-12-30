@@ -14,4 +14,4 @@ Nenhuma.
 
 ## Em aberto
 
-- Ligar o repositório à Vercel. Ticket [#5](https://github.com/yuricoppe/setlist-maker/issues/5); espera o projeto base e bloqueia os previews por pull request.
+Nenhuma.

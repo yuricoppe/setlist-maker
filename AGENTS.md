@@ -88,12 +88,14 @@ pnpm test                          # Vitest, the rules module
 pnpm e2e                           # Playwright; builds and serves the app itself
 E2E_BASE_URL=<url> pnpm e2e        # tests a deployment, no local server
 pnpm build                         # static files in dist/
-# tokens: missing until the first slice builds the screen (#7)
+pnpm tokens                        # src/tokens.json to src/tokens.css; dev and build run it
 ```
 
 Layout:
 
 - `src/rules.ts`: every rule of the product (durations, totals, verdict, order, text), with no interface. The interface repeats none of them.
+- `src/storage.ts`: reads and saves the setlists. Any change to the format reads the older versions (ADR 0002).
+- `src/tokens.json`: every colour, size and spacing. `src/tokens.css` is generated from it and is not committed.
 - `src/`: the app. `e2e/`: Playwright tests of the built app.
 - `docs/`: product, UX and decision docs.
 

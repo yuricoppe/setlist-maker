@@ -8,7 +8,7 @@ Direto e informal, como um colega de banda organizado: trata por "você", usa fr
 
 ## Botões, erros, estados vazios e confirmações
 
-- **Tempo:** "Sobram 8 min", "No tempo", "Passa 4 min". Com duração faltando: "Sobram até 8 min". [dono: 2026-12-29]
+- **Tempo:** "Sobram 8 min", "No tempo", "Passa 4 min". Com duração faltando: "Sobram até 8 min". [dono: 2026-12-29] Pode chegar a "Sobram até 0 min", porque arredondar para cima prometeria tempo que não existe. [dono: 2026-12-30]
 - **Total incompleto:** "42 min + 3 músicas sem duração". [dono: 2026-12-29]
 - **Conferência da lista colada:** "15 músicas encontradas, 3 sem duração". [dono: 2026-12-29]
 - **Setlist nova:** "Setlist sem nome". [dono: 2026-12-29]
@@ -22,7 +22,10 @@ Textos finais [dono: 2026-12-29]:
 | Botões | "Adicionar", "Colar lista", "Folha de palco", "Copiar como texto", "Imprimir" |
 | Menu da **Música** | "Editar", "Subir", "Descer", "Mover para a posição…", "Apagar" |
 | **Música** sem duração | "sem duração" |
-| Duração inválida | "Não entendi essa duração. Tente assim: 3:45." |
+| Duração inválida | "Não entendi essa duração. Para 3:45, digite 345." |
+| Música sem nome | "Digite o nome da música." [dono: 2026-12-30] |
+| **Tempo do show** inválido | "Não entendi esse tempo. Para 55 minutos, digite 55." [dono: 2026-12-30] |
+| **Intervalo** inválido | "Não entendi esse intervalo. Para 30 segundos, digite 30." [dono: 2026-12-30] |
 | Colagem sem **Músicas** | "Não achei nenhuma música. Cole uma por linha." |
 | Apagou | "*Nome* saiu da setlist." e o botão "Desfazer" |
 | Sem salvar | "Suas mudanças não estão sendo salvas neste aparelho. Copie a setlist como texto para não perder." |
@@ -32,7 +35,7 @@ Textos finais [dono: 2026-12-29]:
 | Minhas setlists vazia | "Nenhuma setlist por aqui." e "Nova setlist" |
 | Anúncios | "*Nome* adicionada, posição 3 de 15", "*Nome* voltou para a setlist", "Setlist copiada" |
 | **Setlist** apagada em outra aba | "Esta setlist foi apagada em outra aba.", "Restaurar" e "Minhas setlists" |
-| Dados que não dá para ler | "Não consegui abrir suas setlists salvas.", "Baixar os dados" e "Começar do zero" |
+| Dados que não dá para ler | "Não consegui abrir suas setlists salvas.", "Elas continuam guardadas neste aparelho. Se começar do zero, serão substituídas: baixe antes.", "Baixar os dados" e "Começar do zero" |
 | Aviso dos dados | "Suas setlists ficam só neste aparelho." |
 | Abrir e fechar os campos | "Adicionar música" e "Fechar" |
 | Linha do fim | "Fim dos 55 min" |

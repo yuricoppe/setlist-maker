@@ -1,0 +1,450 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html {
+  background: var(--color-stage);
+  color: var(--color-text);
+  color-scheme: dark;
+  font: var(--weight-text) 100% / 1.25 var(--font-text);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-size: var(--size-text);
+  overscroll-behavior: none;
+}
+
+button,
+input {
+  color: inherit;
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+ol {
+  /* An empty string, not none: with none, Safari stops telling VoiceOver that this is a list. */
+  list-style-type: '';
+  padding: 0;
+}
+
+:focus {
+  outline: none;
+}
+
+:focus-visible,
+[data-focus-visible] {
+  box-shadow: inset 0 0 0 calc(var(--focus-ring) + 2px) var(--color-stage);
+  outline: var(--focus-ring) solid var(--color-text);
+  outline-offset: calc(-1 * var(--focus-ring));
+}
+
+.hidden-text {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
+/* The verdict stays on top and only the list scrolls. */
+.app {
+  container-type: size;
+  height: var(--visible-height, 100dvh);
+  inset-inline: 0;
+  margin-inline: auto;
+  max-width: var(--width-column);
+  position: fixed;
+  top: var(--visible-top, 0);
+}
+
+.layout {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.top {
+  padding: max(var(--space-1), env(safe-area-inset-top)) var(--space-4) 0;
+}
+
+.setlist-name {
+  background: none;
+  border: 0;
+  font-weight: var(--weight-strong);
+  min-height: var(--target-control);
+  padding: 0;
+  text-overflow: ellipsis;
+  width: 100%;
+}
+
+.verdict {
+  align-items: center;
+  display: flex;
+  /* As large as the line allows: Anton is about half as wide as it is tall. */
+  font-family: var(--font-poster);
+  font-size: min((min(100vw, var(--width-column)) - 2 * var(--space-4)) / (var(--length) * 0.5 + 0.7), var(--size-headline-max));
+  font-weight: 400;
+  gap: 0.16em;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  text-transform: uppercase;
+}
+
+.verdict svg {
+  fill: none;
+  flex: none;
+  height: 0.74em;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 3.2;
+}
+
+.verdict.over {
+  color: var(--color-over);
+}
+
+.verdict.onTime {
+  color: var(--color-on-time);
+}
+
+.verdict.left {
+  color: var(--color-left);
+}
+
+.facts {
+  align-items: center;
+  color: var(--color-text-soft);
+  column-gap: var(--space-2);
+  display: flex;
+  flex-wrap: wrap;
+  padding-bottom: var(--space-1);
+}
+
+.value {
+  background: none;
+  border: 0;
+  color: var(--color-text);
+  min-height: var(--target-control);
+  min-width: var(--target-control);
+  padding: 0;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.value[data-focus-visible] {
+  box-shadow: none;
+  outline-offset: 2px;
+}
+
+.value[data-hovered] {
+  color: var(--color-accent);
+}
+
+.button {
+  background: var(--color-stage);
+  border: 2px solid var(--color-line);
+  border-radius: var(--radius-control);
+  font-stretch: var(--font-narrow);
+  font-weight: var(--weight-strong);
+  min-height: var(--target-control);
+  min-width: var(--target-control);
+  padding: 0 var(--space-4);
+  white-space: nowrap;
+}
+
+.button.main {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.button:hover {
+  border-color: var(--color-text);
+}
+
+.button:active {
+  transform: scale(0.97);
+}
+
+.warning {
+  background: var(--color-warning);
+  color: var(--color-on-warning);
+  padding: var(--space-2) var(--space-4);
+}
+
+.band {
+  align-items: center;
+  background: var(--heat);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  min-height: max(var(--target-band), calc(min(var(--minutes), var(--target-band-minutes-max)) * var(--target-band-minute)));
+  padding: var(--space-1) var(--space-4);
+  transition: background-color var(--motion-fade);
+}
+
+.band.over {
+  background: var(--color-stage);
+  border-bottom: 1px solid var(--color-line-off);
+  color: var(--color-text-off);
+}
+
+.start {
+  align-items: center;
+  display: flex;
+  flex: 0 0 4.1em;
+  font-size: var(--size-start);
+  font-stretch: var(--font-narrow);
+  font-variant-numeric: tabular-nums;
+  gap: var(--space-1);
+}
+
+.start svg {
+  fill: none;
+  flex: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 1.8;
+  width: 0.95em;
+}
+
+.song {
+  /* With larger text the name takes a line of its own instead of breaking inside words. */
+  flex: 1 1 8rem;
+  font-size: var(--size-song);
+  font-weight: var(--weight-song);
+  line-height: 1.15;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.duration {
+  font-size: var(--size-duration);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-song);
+  white-space: nowrap;
+}
+
+.duration small {
+  font-size: var(--size-unit);
+  font-weight: var(--weight-text);
+}
+
+.duration.missing {
+  border-bottom: 2px dashed currentColor;
+  font-size: var(--size-start);
+  font-weight: var(--weight-text);
+}
+
+.end-of-show {
+  align-items: center;
+  color: var(--color-over);
+  display: flex;
+  font-weight: var(--weight-strong);
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+}
+
+.end-of-show::after {
+  border-top: 3px solid;
+  content: '';
+  flex: 1;
+}
+
+.empty,
+.problem h1 {
+  font-family: var(--font-poster);
+  font-size: var(--size-title);
+  font-weight: 400;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.empty {
+  padding: var(--space-8) var(--space-4) var(--space-4);
+}
+
+.problem {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  justify-content: center;
+  padding: var(--space-4);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.add {
+  align-items: end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  padding: var(--space-3) var(--space-4) 0;
+}
+
+.field {
+  color: var(--color-text-soft);
+  display: grid;
+  flex: 0 1 5.5rem;
+  font-size: var(--size-note);
+}
+
+.field.wide {
+  flex: 1 1 7rem;
+}
+
+.field input,
+.stepper input {
+  background: var(--color-stage);
+  border: 2px solid var(--color-line);
+  border-radius: var(--radius-control);
+  color: var(--color-text);
+  /* Safari zooms the page into a field with smaller text. */
+  font-size: max(16px, var(--size-text));
+  min-height: var(--target-control);
+  min-width: 0;
+  padding: 0 var(--space-2);
+  width: 100%;
+}
+
+input::placeholder {
+  color: var(--color-line);
+  opacity: 1;
+}
+
+input[aria-invalid='true'] {
+  border-color: var(--color-over);
+  border-width: 3px;
+}
+
+/* Always there, so nothing jumps when a message comes. */
+.message {
+  color: var(--color-text-soft);
+  flex: 1 0 100%;
+  font-size: var(--size-note);
+  min-height: 1.25em;
+}
+
+.message.error,
+.message .error {
+  color: var(--color-over);
+}
+
+.toggle {
+  align-items: center;
+  background: none;
+  border: 0;
+  color: var(--color-accent);
+  display: flex;
+  font-size: var(--size-song);
+  font-weight: var(--weight-strong);
+  gap: var(--space-3);
+  min-height: var(--target-add);
+  padding: 0 var(--space-4) env(safe-area-inset-bottom);
+  text-align: left;
+  width: 100%;
+}
+
+.toggle span {
+  font-size: var(--size-title);
+  font-weight: 400;
+}
+
+.toggle:hover {
+  background: var(--color-panel);
+}
+
+.popover {
+  background: var(--color-panel);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  color: var(--color-text);
+}
+
+.setting {
+  padding: var(--space-3);
+  width: min(17rem, 100vw - 2 * var(--space-4));
+}
+
+.stepper {
+  display: flex;
+  gap: var(--space-2);
+  margin-block: var(--space-1);
+}
+
+.stepper input {
+  text-align: center;
+}
+
+.tooltip {
+  background: var(--color-text);
+  border-radius: var(--radius-control);
+  color: var(--color-stage);
+  font-size: var(--size-start);
+  padding: var(--space-1) var(--space-2);
+}
+
+/* A phone on its side, a keyboard open or very large text: everything scrolls and a smaller verdict stays on top. */
+@container (max-height: 24rem) {
+  .layout {
+    display: block;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* Keeps what is scrolled into view, or focused, clear of the verdict. */
+    scroll-padding-top: 3.5rem;
+  }
+
+  .top {
+    display: contents;
+  }
+
+  .setlist-name,
+  .facts {
+    margin-inline: var(--space-4);
+    width: auto;
+  }
+
+  .result {
+    background: var(--color-stage);
+    display: block;
+    padding-inline: var(--space-4);
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+
+  .verdict {
+    font-size: var(--size-title);
+  }
+
+  .scroll {
+    overflow: visible;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
