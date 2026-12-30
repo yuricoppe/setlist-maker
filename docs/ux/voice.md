@@ -30,7 +30,7 @@ Textos finais [dono: 2026-12-29]:
 | Apagou | "*Nome* saiu da setlist." e o botão "Desfazer" |
 | Sem salvar | "Suas mudanças não estão sendo salvas neste aparelho. Copie a setlist como texto para não perder." |
 | Campo da cópia recusada | "Setlist como texto" |
-| Cópia recusada | "O navegador não deixou copiar. Selecione o texto abaixo." |
+| Cópia recusada | "O navegador não deixou copiar. O texto já está selecionado: é só copiar." [dono: 2026-12-30] |
 | **Conferência** | "Adicionar 15 músicas" e "Cancelar" |
 | Mover para a posição | "Mover" e "Cancelar"; erro: "Escolha uma posição de 1 a 15." |
 | Minhas setlists vazia | "Nenhuma setlist por aqui." e "Nova setlist" |

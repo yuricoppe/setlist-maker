@@ -139,7 +139,7 @@ export function OpenSetlist({ setlist, onChange, isSaved }: Props) {
     const from = openedFrom.current?.isConnected ? openedFrom.current : bar.current?.querySelector('button');
     from?.focus({ preventScroll: true });
   };
-  const addList = (found: Omit<Song, 'id'>[]) => {
+  const addList = (found: Omit<Song, 'id'>[], pastedName?: string) => {
     lastAdded.current = performance.now();
     const added = found.map((song) => ({ ...song, id: newId() }));
     // The bar also opens the dialog while the field at the top is open: only a list pasted in that field goes to the top.
@@ -153,7 +153,11 @@ export function OpenSetlist({ setlist, onChange, isSaved }: Props) {
       focusSong(added[0]?.id);
     } else {
       keepAdderInView(() => {
-        setSongs((old) => [...old, ...added]);
+        change((old) => ({
+          ...old,
+          songs: [...old.songs, ...added],
+          name: old.songs.length === 0 && old.name === DEFAULT_NAME && pastedName ? pastedName : old.name,
+        }));
         setAdding('end');
         setPasted(null);
       });

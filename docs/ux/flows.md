@@ -29,6 +29,8 @@ Decisões:
 - Um toque fora da **Conferência** não a fecha, para não perder o texto: só "Cancelar" e Esc fecham. [dono: 2026-12-30]
 - Com a lista já colada no campo de nome, o texto da **Conferência** não recebe o foco, para o teclado do celular não cobrir o que foi encontrado. [dono: 2026-12-30]
 - Na lista colada, a duração também vale entre parênteses, "Maré (3:45)", depois de um traço, "Maré - 3:45", e antes do nome, "3:45 Maré". [dono: 2026-12-30]
+- Antes do nome, de 15:00 para cima é horário e fica no nome: "20:00 Passagem de som". [dono: 2026-12-30]
+- O nome da **Setlist** que vem no texto copiado só é usado numa **Setlist** vazia e sem nome. [dono: 2026-12-30]
 - A primeira linha em negrito só é o nome da **Setlist** quando a segunda não está em negrito. [dono: 2026-12-30]
 - O erro da **Conferência** só aparece depois de colar, de sair do campo ou de uma pausa de 1,2 s. [dono: 2026-12-30]
 - Uma **Música** entra digitada ou em uma lista colada, uma por linha. [dono: 2026-12-29]

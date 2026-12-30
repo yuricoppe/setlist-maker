@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { ModalDialog } from './ModalDialog';
-import { countSongs, formatDuration, parseSongs, type Song } from './rules';
+import { countSongs, formatDuration, parseSetlistName, parseSongs, type Song } from './rules';
 
 /** Longer than between two keys of a slow typist. */
 const PAUSE = 1200;
@@ -8,7 +8,8 @@ const PAUSE = 1200;
 type Props = {
   /** The text pasted into another field, if that is how the person got here. */
   pasted: string;
-  onAdd: (songs: Omit<Song, 'id'>[]) => void;
+  /** `name` is the setlist's, when the text has it. */
+  onAdd: (songs: Omit<Song, 'id'>[], name?: string) => void;
   onCancel: () => void;
   say: (text: string) => void;
 };
@@ -40,7 +41,7 @@ export function PasteDialog({ pasted, onAdd, onCancel, say }: Props) {
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
-          if (songs.length > 0) onAdd(songs);
+          if (songs.length > 0) onAdd(songs, parseSetlistName(text));
         }}
       >
         <label className="field">

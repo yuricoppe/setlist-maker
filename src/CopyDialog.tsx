@@ -7,7 +7,7 @@ export function CopyDialog({ text, onClose }: { text: string; onClose: () => voi
   return (
     <ModalDialog title="Copiar como texto" onCancel={onClose}>
       <div className="text-list">
-        <p id={id}>O navegador não deixou copiar. Selecione o texto abaixo.</p>
+        <p id={id}>O navegador não deixou copiar. O texto já está selecionado: é só copiar.</p>
         <label className="field">
           Setlist como texto
           <textarea

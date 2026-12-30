@@ -21,6 +21,8 @@ test('the copied setlist, pasted back, gives the same songs', async ({ page, con
   if (browserName === 'chromium') await context.grantPermissions(['clipboard-write']);
   await page.goto('/');
   await expect(copyButton(page), 'with no songs').toBeDisabled();
+  const setlistName = page.getByRole('textbox', { name: 'Nome da setlist' });
+  await setlistName.fill('Sexta no bar');
   await addSongs(page, ['Live 4:20', '3:00'], ['Blink 182', '']);
   const rows = await songRows(page).allTextContents();
   const width = (await copyButton(page).boundingBox())!.width;
@@ -39,6 +41,7 @@ test('the copied setlist, pasted back, gives the same songs', async ({ page, con
   await page.keyboard.press('ControlOrMeta+v');
   await page.getByRole('button', { name: 'Adicionar 2 músicas' }).click();
   await expect(songRows(page)).toHaveText(rows);
+  await expect(setlistName).toHaveValue('Sexta no bar');
 });
 
 test('when the browser refuses to copy, the text is there to copy by hand', async ({ page }, testInfo) => {
@@ -51,7 +54,7 @@ test('when the browser refuses to copy, the text is there to copy by hand', asyn
   const text = refused(page).getByRole('textbox', { name: 'Setlist como texto' });
   await expect(text).toBeFocused();
   await expect(text).toHaveValue('*Setlist sem nome*\n1. Maré 3:45\n2. Bis --:--');
-  await expect(text).toHaveAccessibleDescription('O navegador não deixou copiar. Selecione o texto abaixo.');
+  await expect(text).toHaveAccessibleDescription('O navegador não deixou copiar. O texto já está selecionado: é só copiar.');
   expect(await text.evaluate((field: HTMLTextAreaElement) => field.selectionEnd - field.selectionStart), 'already selected').toBe((await text.inputValue()).length);
   await expect(announced(page)).not.toBeAttached();
   await checkState(page, testInfo, 'copia-recusada');
