@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { formatDuration, parseDuration, parseWholeNumber, schedule, totalDuration, verdict } from './rules';
+import { formatDuration, moveSong, parseDuration, parseWholeNumber, schedule, totalDuration, verdict } from './rules';
 
 const songs = (...durations: (number | undefined)[]) =>
   durations.map((duration, i) => ({ id: String(i), name: `Música ${i}`, duration }));
@@ -110,5 +110,16 @@ describe('schedule', () => {
     const long = heatOf(...Array.from({ length: 40 }, () => 210));
     expect(long.at(-1)).toBeGreaterThan(long.at(-2)!);
     expect(long.at(-1)).toBeLessThanOrEqual(1);
+  });
+});
+
+describe('order', () => {
+  test('a moved song takes the position, and one past an end stops at the end', () => {
+    const order = (id: string, to: number) => moveSong(songs(60, 60, 60, 60), id, to).map((song) => song.id).join('');
+    expect(order('0', 2)).toBe('1203');
+    expect(order('3', 1)).toBe('0312');
+    expect(order('1', 9)).toBe('0231');
+    expect(order('2', -1)).toBe('2013');
+    expect(order('gone', 1)).toBe('0123');
   });
 });
