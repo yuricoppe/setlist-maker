@@ -16,7 +16,9 @@ const failToSave = (page: Page) =>
 
 test.beforeEach(({ page }) => page.emulateMedia({ reducedMotion: 'reduce' }));
 
-test('the copied setlist, pasted back, gives the same songs', async ({ page }, testInfo) => {
+test('the copied setlist, pasted back, gives the same songs', async ({ page, context, browserName }, testInfo) => {
+  // A headless Chromium asks for what a person's tap already allows.
+  if (browserName === 'chromium') await context.grantPermissions(['clipboard-write']);
   await page.goto('/');
   await expect(copyButton(page), 'with no songs').toBeDisabled();
   await addSongs(page, ['Live 4:20', '3:00'], ['Blink 182', '']);
@@ -62,7 +64,8 @@ test('when the browser refuses to copy, the text is there to copy by hand', asyn
   await expect(songRows(page), 'nothing was undone behind the dialog').toHaveCount(2);
 });
 
-test('the warning that nothing is saved offers to copy', async ({ page }, testInfo) => {
+test('the warning that nothing is saved offers to copy', async ({ page, context, browserName }, testInfo) => {
+  if (browserName === 'chromium') await context.grantPermissions(['clipboard-write']);
   await failToSave(page);
   await page.goto('/');
   await addSongs(page, ['Abertura', '2:15']);

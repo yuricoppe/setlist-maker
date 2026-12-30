@@ -194,21 +194,21 @@ describe('pasted list', () => {
 });
 
 describe('the setlist as text', () => {
-  const songs = [{ name: 'Abertura', duration: 135 }, { name: 'Maré' }, { name: 'Bis', note: 'em ré' }, { name: 'Blink 182', duration: 222, note: 'capo na 2' }];
-  const roundTrip = (list: typeof songs, name = 'Sexta no bar') => parseSongs(setlistText({ name, songs: list }));
+  const list = [{ name: 'Abertura', duration: 135 }, { name: 'Maré' }, { name: 'Bis', note: 'em ré' }, { name: 'Blink 182', duration: 222, note: 'capo na 2' }];
+  const roundTrip = (played: typeof list, name = 'Sexta no bar') => parseSongs(setlistText({ name, songs: played }));
 
   test('is what the band reads in a chat', () => {
-    expect(setlistText({ name: 'Sexta no bar', songs })).toBe('*Sexta no bar*\n1. Abertura 2:15\n2. Maré --:--\n3. Bis --:-- em ré\n4. Blink 182 3:42 capo na 2');
+    expect(setlistText({ name: 'Sexta no bar', songs: list })).toBe('*Sexta no bar*\n1. Abertura 2:15\n2. Maré --:--\n3. Bis --:-- em ré\n4. Blink 182 3:42 capo na 2');
   });
 
   test('gives the same songs when pasted back, also through a chat that changes the line ends', () => {
-    expect(roundTrip(songs)).toEqual(songs);
-    expect(parseSongs(`\n${setlistText({ name: 'Sexta', songs }).replaceAll('\n', ' \r\n')}\n`)).toEqual(songs);
+    expect(roundTrip(list)).toEqual(list);
+    expect(parseSongs(`\n${setlistText({ name: 'Sexta', songs: list }).replaceAll('\n', ' \r\n')}\n`)).toEqual(list);
   });
 
   test.each(['Live 4:20', '4:20', 'A 1:00 2:00', 'Só --:--', 'Trem das 11.00', '7. Seconds', '99 Luftballons', '- Traço -', 'Pausa:', '★', '?', '*Bis*', '3:45 Maré', '👩‍🎤'])('the song %j survives the trip', (name) => {
-    const list = [{ name, duration: 180 }, { name }, { name, duration: 200, note: '- solo em 2:10' }, { name, note: '3:00 x' }];
-    expect(roundTrip(list)).toEqual(list);
-    expect(roundTrip(list, '*'), 'whatever the name of the setlist').toEqual(list);
+    const odd = [{ name, duration: 180 }, { name }, { name, duration: 200, note: '- solo em 2:10' }, { name, note: '3:00 x' }];
+    expect(roundTrip(odd)).toEqual(odd);
+    expect(roundTrip(odd, '*'), 'whatever the name of the setlist').toEqual(odd);
   });
 });

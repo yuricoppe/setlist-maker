@@ -18,6 +18,7 @@ Primeiro montar e conferir o tempo, que é o job principal [job: J1]; depois mud
 | 6 | Folha de palco | imprimir a folha para o palco | 2 | [#12](https://github.com/yuricoppe/setlist-maker/issues/12) |
 | 7 | Várias setlists | guardar, duplicar e apagar setlists | 2 | [#13](https://github.com/yuricoppe/setlist-maker/issues/13) |
 | 8 | Sem internet | abrir o app na casa de show, sem sinal | 1, P3 | [#14](https://github.com/yuricoppe/setlist-maker/issues/14) |
+| 9 | Desfazer lista colada | desfazer de uma vez a lista que acabou de adicionar | 4 | [#24](https://github.com/yuricoppe/setlist-maker/issues/24) |
 
 ## Preparação
 

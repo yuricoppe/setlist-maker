@@ -41,11 +41,50 @@ export function parseDuration(text: string): number | undefined | null {
   return seconds < 60 && duration > 0 ? duration : null;
 }
 
-const isBold = (line: string) => /^\*.+\*$/.test(line);
+const isBold = (line: string) => /^\*.+\*$/s.test(line);
+
+const LINE_END = /\r\n?|[\n\u2028\u2029]/;
+
+/** What the app itself writes as a duration in the copied text, after a common space. */
+const COPIED_DURATION = / ([0-9]{1,2}:[0-9]{2}|--:--)(?= |$)/;
+
+/** The setlist as the band reads it in a chat. `parseSongs` gives the same songs back. */
+export function setlistText({ name, songs }: { name: string; songs: readonly Omit<Song, 'id'>[] }): string {
+  const lines = songs.map((song, index) => {
+    // A song may be called "Live 4:20". The space there becomes one that does not break: it looks the same, and only the real duration follows a common one.
+    const songName = song.name.replace(new RegExp(COPIED_DURATION, 'g'), '\u00a0$1');
+    const duration = song.duration === undefined ? '--:--' : formatDuration(song.duration);
+    return `${index + 1}. ${songName} ${duration}${song.note ? ` ${song.note}` : ''}`;
+  });
+  return [`*${name.trim() || DEFAULT_NAME}*`, ...lines].join('\n');
+}
+
+/** The songs of a text exactly as `setlistText` writes it, or `null` for any other text. */
+function parseCopied(text: string): Omit<Song, 'id'>[] | null {
+  const [title, ...lines] = text.split(LINE_END).map((line) => line.trim()).filter((line) => line !== '');
+  if (title === undefined || lines.length === 0 || !isBold(title)) return null;
+  const songs: Omit<Song, 'id'>[] = [];
+  for (const [index, line] of lines.entries()) {
+    const number = `${index + 1}. `;
+    const rest = line.slice(number.length);
+    const match = COPIED_DURATION.exec(rest);
+    const duration = match?.[1] === '--:--' ? undefined : parseDuration(match?.[1] ?? '');
+    const name = rest.slice(0, match?.index).replaceAll('\u00a0', ' ').trim();
+    if (!line.startsWith(number) || !match || duration === null || name === '') return null;
+    songs.push(songWith(name, duration, rest.slice(match.index + match[0].length).trim()));
+  }
+  return songs;
+}
+
+const songWith = (name: string, duration: number | undefined, note: string): Omit<Song, 'id'> => ({
+  name,
+  ...(duration !== undefined && { duration }),
+  ...(note !== '' && { note }),
+});
 
 const toLines = (text: string) =>
   text
-    .split(/\r\n?|[\n\u2028\u2029]/)
+    .split(LINE_END)
     // Chats and web pages add invisible characters. The one that joins the parts of an emoji stays.
     .map((line) => line.replace(/(?!\u200d)[\p{Cf}\u3164]/gu, '').replace(/[\p{Cc}\s]+/gu, ' ').trim())
     .filter((line) => line !== '');
@@ -55,8 +94,10 @@ export const isSongList = (text: string) => toLines(text).length > 1;
 
 export const countSongs = (count: number) => `${count} ${count === 1 ? 'música' : 'músicas'}`;
 
-/** A list pasted from a note or a chat: one song a line, `1. Name 3:45 note`, in the shape the app itself copies. */
+/** A list pasted from a note or a chat, one song a line, `1. Name 3:45 note`, or the text that the app itself copied. */
 export function parseSongs(text: string): Omit<Song, 'id'>[] {
+  const copied = parseCopied(text);
+  if (copied) return copied;
   const lines = toLines(text);
   const [first, second] = lines;
   // The app copies the name of the setlist in bold, before the songs. In a list that is all in bold, the first is a song.
@@ -70,14 +111,21 @@ const NUMBERING = /^(?:[0-9]{1,3}(?: ?[.)–—-](?![0-9])|[ºª°]|\ufe0f?\u20e
 /** Only these two ways to write a duration, and `--:--` for none: other numbers may belong to the name. */
 const DURATION = / [([]?([0-9]{1,2}[:.][0-9]{2}|--:--)(?: ?min)?[)\]]?[.,;]?(?= |$)/;
 
+/** The same before the name, when none comes after it. */
+const LEADING_DURATION = /^[([]?([0-9]{1,2}[:.][0-9]{2})(?: ?min)?[)\]]?[.,;]? (?:[–—|-] )?(?=(.+))/;
+
 function parseSong(line: string): Omit<Song, 'id'> {
   const rest = line.replace(NUMBERING, '');
   const match = DURATION.exec(rest);
   const duration = match?.[1] === '--:--' ? undefined : parseDuration(match?.[1] ?? '');
   const name = rest.slice(0, match?.index).replace(/(?: [–—|-]|[:,])$/, '');
-  if (!match || duration === null || !IS_NAME.test(name)) return { name: rest };
+  if (!match || duration === null || !IS_NAME.test(name)) {
+    const leading = LEADING_DURATION.exec(rest);
+    const before = parseDuration(leading?.[1] ?? '');
+    return leading && before && IS_NAME.test(leading[2]!) ? { name: leading[2]!, duration: before } : { name: rest };
+  }
   const note = rest.slice(match.index + match[0].length).replace(/^ (?:[–—|-] )?/, '');
-  return { name, ...(duration !== undefined && { duration }), ...(note !== '' && { note }) };
+  return songWith(name, duration, note);
 }
 
 /** Show time and interval are typed as whole numbers. `null` when the text is not one the app accepts. */
