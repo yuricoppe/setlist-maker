@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { formatDuration, moveSong, parseDuration, parseSetlistName, parseSongs, setlistText, parseWholeNumber, schedule, totalDuration, verdict } from './rules';
+import { copyOf, formatDate, formatDuration, inShowOrder, isDate, moveSong, parseDuration, parseSetlistName, parseSongs, setlistText, parseWholeNumber, schedule, summary, totalDuration, verdict } from './rules';
 
 const songs = (...durations: (number | undefined)[]) =>
   durations.map((duration, i) => ({ id: String(i), name: `Música ${i}`, duration }));
@@ -236,5 +236,43 @@ describe('the setlist as text', () => {
     expect(parseSongs(lines.toReversed().join('\n')), 'also with lines moved and the name taken out').toEqual(odd.toReversed());
     expect(parseSetlistName(setlistText({ name: 'Sexta', songs: odd }))).toBe('Sexta');
     expect(roundTrip(odd, '*'), 'whatever the name of the setlist').toEqual(odd);
+  });
+});
+
+describe('several setlists', () => {
+  const base = { id: 'a', name: 'Sexta no bar', interval: 30, songs: [{ id: 's', name: 'Maré', duration: 225, note: 'em ré' }] };
+
+  test('the next show comes first, then the ones with no date, then the past ones from the latest', () => {
+    const dates = ['2026-11-28', undefined, '2027-01-17', '2026-12-30', '2025-05-01', undefined, '2027-01-02'];
+    const setlists = dates.map((date, index) => ({ ...base, id: String(index), date }));
+    expect(inShowOrder(setlists, '2026-12-30').map(({ id }) => id)).toEqual(['3', '6', '2', '1', '5', '0', '4']);
+  });
+
+  test('a copy keeps everything but the date, and says that it is a copy', () => {
+    const copy = copyOf({ ...base, showTime: 3300, date: '2027-01-02' }, 'b');
+    expect(copy).toEqual({ ...base, id: 'b', name: 'Sexta no bar (cópia)', showTime: 3300 });
+  });
+
+  test.each([
+    [{}, '1 música'],
+    [{ showTime: 225 }, '1 música, no tempo'],
+    [{ showTime: 60 }, '1 música, passa 3 min'],
+    [{ showTime: 3300, songs: [{ id: 's', name: 'Maré' }] }, '1 música, sobram até 55 min'],
+    [{ showTime: 3300, songs: [] }, 'sem músicas'],
+  ])('%j is summed up as %j', (change, text) => {
+    expect(summary({ ...base, ...change })).toBe(text);
+  });
+
+  test.each([
+    ['2027-01-02', '2 jan'],
+    ['2026-11-28', '28 nov'],
+    ['2026-01-02', '2 jan 2026'],
+    ['2028-01-02', '2 jan 2028'],
+  ])('at the end of 2026, %s is written %j', (date, text) => {
+    expect(formatDate(date, '2026-12-30')).toBe(text);
+  });
+
+  test.each(['', '2026-02-30', '2026-13-01', '2/1/2027', '12027-01-02', ' 2027-01-02', '0000-00-00', null, 5])('%j is not a date', (value) => {
+    expect(isDate(value)).toBe(false);
   });
 });

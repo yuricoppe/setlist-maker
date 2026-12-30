@@ -48,7 +48,8 @@ const damages: Record<string, (text: string) => string> = {
   'with a song of the wrong type': (text) => text.replace('"songs":[{', '"songs":[7,{'),
   'with a duration of the wrong type': (text) => text.replace('"duration":180', '"duration":"três"'),
   'with a show time of a fraction of a minute': (text) => text.replace('"interval":30', '"interval":30,"showTime":1'),
-  'with no setlist': (text) => text.replace(/"setlists":\[.*\]/, '"setlists":[]'),
+  'of the first version with no setlist': () => '{"version":1,"openId":"a","setlists":[]}',
+  'with a date that does not exist': (text) => text.replace('"interval":30', '"interval":30,"date":"2026-02-30"'),
 };
 
 for (const [name, damage] of Object.entries(damages)) {
@@ -78,3 +79,13 @@ for (const [name, damage] of Object.entries(damages)) {
     await expect(songRows(page)).toHaveText([/Nova/]);
   });
 }
+
+test('setlists saved by the first version of the app still open', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => localStorage.setItem('setlist-maker', '{"version":1,"openId":"a","setlists":[{"id":"a","name":"Sexta no bar","interval":30,"songs":[{"id":"s","name":"Maré"}]}]}'));
+  await page.reload();
+  await expect(songRows(page)).toHaveText([/Maré/]);
+  await addSongs(page, ['Bis']);
+  await page.reload();
+  await expect(songRows(page)).toHaveCount(2);
+});
