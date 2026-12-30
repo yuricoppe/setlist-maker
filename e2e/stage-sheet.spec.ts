@@ -1,0 +1,145 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { addSongs, checkState, chooseInMenu, nameField, paste, setShowTime, songRows } from './helpers';
+
+const LONG_NAME = 'O Dia em que a Cidade Inteira Parou pra Ouvir a Última Música da Banda da Rua de Trás';
+
+const isDesktop = (page: Page) => page.viewportSize()!.width >= 900;
+const openButton = (page: Page) => page.getByRole('button', { name: 'Folha de palco' });
+const printButton = (page: Page) => page.getByRole('button', { name: 'Imprimir' });
+const sheet = (page: Page) => page.getByRole('complementary', { name: 'Folha de palco' });
+const pages = (page: Page) => sheet(page).getByRole('region', { name: /^Página/ });
+
+/** Pastes this many songs, with one-line names, and more lines after them. */
+async function pasteSongs(page: Page, count: number, ...more: string[]) {
+  const lines = [...Array.from({ length: count }, (_, i) => `Noite de Neon ${i + 1} 3:30`), ...more];
+  await paste(page, nameField(page), lines.join('\n'));
+  await page.getByRole('button', { name: `Adicionar ${lines.length} músicas` }).click();
+  await expect(songRows(page)).toHaveCount(lines.length);
+}
+/** On a computer the sheet is always beside the list. */
+async function openSheet(page: Page) {
+  if (!isDesktop(page)) await openButton(page).click();
+  await expect(sheet(page)).toBeVisible();
+}
+const letterSize = (song: Locator) => song.evaluate((element) => parseFloat(getComputedStyle(element).fontSize));
+
+/** How many pages come out of the printer (Chromium only). */
+async function printedPages(page: Page) {
+  const pdf = (await page.pdf({ preferCSSPageSize: true })).toString('latin1');
+  return pdf.match(/\/Type\s*\/Page\b/g)!.length;
+}
+
+/** Nothing of a song is outside its page, on screen and on paper. */
+async function expectNothingCut(page: Page) {
+  for (const media of ['screen', 'print'] as const) {
+    await page.emulateMedia({ media });
+    for (const paper of await pages(page).all()) {
+      const outside = await paper.evaluate((element) => {
+        const box = element.getBoundingClientRect();
+        return [...element.querySelectorAll('h2, li, li *')].filter((part) => {
+          const { left, right, top, bottom } = part.getBoundingClientRect();
+          return left < box.left || right > box.right || top < box.top || bottom > box.bottom || part.scrollWidth > part.clientWidth + 1 && part.clientWidth > 0;
+        }).length;
+      });
+      expect(outside, media).toBe(0);
+    }
+  }
+  await page.emulateMedia({ media: 'screen' });
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => {
+    window.print = () => { document.documentElement.dataset.printed = 'yes'; };
+  });
+  await page.goto('/');
+});
+
+test('the sheet has the name, the order and the notes, without the times', async ({ page }, testInfo) => {
+  await expect(isDesktop(page) ? printButton(page) : openButton(page), 'with no songs').toBeDisabled();
+  await checkState(page, testInfo, 'folha-sem-musicas');
+  await page.getByRole('textbox', { name: 'Nome da setlist' }).fill('Sexta no bar');
+  await addSongs(page, ['Abertura', '2:15'], ['Maré', '3:46'], ['Bis']);
+  await setShowTime(page, '55');
+  await chooseInMenu(page, 'Maré', 'Editar');
+  const form = page.getByRole('form', { name: /Maré/ });
+  await form.getByRole('textbox', { name: 'Anotação' }).fill('afinar em ré');
+  await form.getByRole('button', { name: 'Salvar' }).click();
+  await openSheet(page);
+  await expect(pages(page)).toHaveCount(1);
+  await expect(pages(page).getByRole('heading')).toHaveText('Sexta no bar');
+  await expect(pages(page).getByRole('listitem')).toHaveText(['1Abertura', '2Maré afinar em ré', '3Bis']);
+  await checkState(page, testInfo, 'folha');
+  await printButton(page).click();
+  await expect(page.locator('html')).toHaveAttribute('data-printed', 'yes');
+});
+
+test('on a phone, the sheet opens and closes with the keyboard', async ({ page }) => {
+  test.skip(isDesktop(page), 'on a computer the sheet is always there');
+  await pasteSongs(page, 20);
+  const list = page.getByRole('main');
+  await list.evaluate((element) => { element.scrollTop = 200; });
+  const back = sheet(page).getByRole('button', { name: 'Voltar' });
+  for (const close of ['Escape', 'Enter']) {
+    await openButton(page).focus();
+    await page.keyboard.press('Enter');
+    await expect(back).toBeFocused();
+    await expect(songRows(page), 'the list is not there for a screen reader').toHaveCount(0);
+    await page.keyboard.press(close);
+    await expect(sheet(page)).toBeHidden();
+    await expect(openButton(page)).toBeFocused();
+    expect(await list.evaluate((element) => element.scrollTop), 'the list stays where it was').toBe(200);
+  }
+});
+
+test('up to 20 songs fit on one page, and more add a page without smaller letters', async ({ page, browserName }, testInfo) => {
+  await pasteSongs(page, 8);
+  await openSheet(page);
+  const first = pages(page).first().getByRole('listitem').first();
+  const large = await letterSize(first);
+  const back = async () => isDesktop(page) || (await sheet(page).getByRole('button', { name: 'Voltar' }).click());
+  await back();
+  await pasteSongs(page, 12);
+  await expect(songRows(page)).toHaveCount(20);
+  await openSheet(page);
+  await expect(pages(page)).toHaveCount(1);
+  const small = await letterSize(first);
+  expect(small).toBeLessThan(large);
+  if (browserName === 'chromium') expect(await printedPages(page)).toBe(1);
+  await checkState(page, testInfo, 'folha-20-musicas');
+
+  await back();
+  await addSongs(page, ['Bis', '4:00']);
+  await openSheet(page);
+  await expect(pages(page)).toHaveCount(2);
+  await expect(pages(page).getByRole('heading')).toHaveCount(2);
+  await expect(pages(page).last().getByRole('listitem')).toHaveText(['21Bis']);
+  expect(await letterSize(first)).toBe(small);
+  expect(await letterSize(pages(page).last().getByRole('listitem'))).toBe(small);
+  if (browserName === 'chromium') expect(await printedPages(page)).toBe(2);
+  await pages(page).last().scrollIntoViewIfNeeded();
+  await checkState(page, testInfo, 'folha-21-musicas');
+});
+
+test('long names wrap and are never cut, on screen or on paper', async ({ page, browserName }, testInfo) => {
+  await page.getByRole('textbox', { name: 'Nome da setlist' }).fill(LONG_NAME);
+  await pasteSongs(page, 3, ...Array.from({ length: 12 }, () => `${LONG_NAME} 3:00 emenda na próxima sem parar`), `${'Aaah'.repeat(30)} 2:00`);
+  await openSheet(page);
+  await expect(pages(page)).toHaveCount(2);
+  await expect(pages(page).getByRole('listitem')).toHaveCount(16);
+  await expectNothingCut(page);
+  if (browserName === 'chromium') expect(await printedPages(page)).toBe(2);
+  await checkState(page, testInfo, 'folha-nomes-longos');
+});
+
+test('only the sheet prints, wherever the person prints from', async ({ page }) => {
+  await addSongs(page, ['Abertura', '2:15'], ['Maré', '3:46']);
+  await chooseInMenu(page, 'Abertura', 'Apagar');
+  await page.getByRole('button', { name: 'Colar lista' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('.paper li:visible')).toHaveText(['1Maré']);
+  for (const control of await page.locator('button, input, textarea, [role="dialog"], [role="status"]').all()) await expect(control).toBeHidden();
+  const background = await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
+  expect(background).toBe('rgb(255, 255, 255)');
+});
