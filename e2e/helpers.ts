@@ -18,7 +18,7 @@ export async function addSongs(page: Page, ...songs: [name: string, duration?: s
 export async function setShowTime(page: Page, minutes: string) {
   await page.getByRole('button', { name: /Tempo do show|Quanto tempo/ }).click();
   await page.getByRole('textbox', { name: /Tempo do show/ }).fill(minutes);
-  await page.keyboard.press('Escape');
+  await page.keyboard.press('Enter');
 }
 
 /** A state of the spec: scanned for accessibility violations and captured as evidence. */

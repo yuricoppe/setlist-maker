@@ -3,70 +3,62 @@ import { formatDuration, parseDuration, spellDuration } from './rules';
 
 type Props = {
   onAdd: (song: { name: string; duration?: number }) => void;
+  onError: (message: string) => void;
   /** Whether a tap now is the second of a double tap that already added a song. */
   isSecondTap: () => boolean;
   onClose?: () => void;
 };
 
-const ERRORS = {
-  name: 'Digite o nome da música.',
-  duration: 'Não entendi essa duração. Para 3:45, digite 345.',
-};
+const NAME_ERROR = 'Digite o nome da música.';
+const DURATION_ERROR = 'Não entendi essa duração. Para 3:45, digite 345.';
 
-export function AddSong({ onAdd, isSecondTap, onClose }: Props) {
+export function AddSong({ onAdd, onError, isSecondTap, onClose }: Props) {
   const [name, setName] = useState('');
   const [duration, setDuration] = useState('');
-  const [error, setError] = useState<keyof typeof ERRORS | null>(null);
+  const [isNameWrong, setIsNameWrong] = useState(false);
+  const [isDurationWrong, setIsDurationWrong] = useState(false);
   const nameInput = useRef<HTMLInputElement>(null);
   const durationInput = useRef<HTMLInputElement>(null);
-  const messageId = useId();
+  const id = useId();
   const read = parseDuration(duration);
-  const message = error ? ERRORS[error] : read ? spellDuration(read) : '';
 
   useEffect(() => nameInput.current?.focus(), []);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (name.trim() === '') {
-      if (isSecondTap()) return;
-      setError('name');
-      nameInput.current?.focus();
-    } else if (read === null) {
-      setError('duration');
-      durationInput.current?.focus();
-    } else {
+    const hasName = name.trim() !== '';
+    if (!hasName && isSecondTap()) return;
+    if (hasName && read !== null) {
       onAdd({ name: name.trim(), duration: read });
       setName('');
       setDuration('');
-      setError(null);
       nameInput.current?.focus();
+      return;
     }
+    setIsNameWrong(!hasName);
+    setIsDurationWrong(read === null);
+    onError([!hasName && NAME_ERROR, read === null && DURATION_ERROR].filter(Boolean).join(' '));
+    (hasName ? durationInput : nameInput).current?.focus();
   };
-
   const closeOnEscape = (event: KeyboardEvent) => {
     if (event.key === 'Escape') onClose?.();
   };
 
   return (
-    <form
-      className="add"
-      aria-label="Adicionar música"
-      noValidate
-      onSubmit={submit}
-    >
+    <form className="add" aria-label="Adicionar música" noValidate onSubmit={submit}>
       <label className="field wide">
         Música
         <input
           ref={nameInput}
           value={name}
           autoComplete="off"
-          enterKeyHint="next"
+          enterKeyHint="done"
           onKeyDown={closeOnEscape}
-          aria-invalid={error === 'name'}
-          aria-describedby={error === 'name' ? messageId : undefined}
+          aria-invalid={isNameWrong}
+          aria-describedby={`${id}-name`}
           onChange={(event) => {
             setName(event.target.value);
-            if (error === 'name') setError(null);
+            setIsNameWrong(false);
           }}
         />
       </label>
@@ -79,14 +71,14 @@ export function AddSong({ onAdd, isSecondTap, onClose }: Props) {
           inputMode="numeric"
           onKeyDown={closeOnEscape}
           placeholder="3:45"
-          aria-invalid={error === 'duration'}
-          aria-describedby={error === 'name' ? undefined : messageId}
+          aria-invalid={isDurationWrong}
+          aria-describedby={`${id}-duration`}
           onChange={(event) => {
             setDuration(event.target.value);
-            if (error === 'duration') setError(null);
+            setIsDurationWrong(false);
           }}
           onBlur={() => {
-            if (read === null) setError('duration');
+            if (read === null) setIsDurationWrong(true);
             else if (read !== undefined) setDuration(formatDuration(read));
           }}
         />
@@ -94,9 +86,14 @@ export function AddSong({ onAdd, isSecondTap, onClose }: Props) {
       <button className="button main" onKeyDown={closeOnEscape}>
         Adicionar
       </button>
-      <p id={messageId} className={error ? 'message error' : 'message'}>
-        {message}
-      </p>
+      <div className="message">
+        <p id={`${id}-name`} className="error">
+          {isNameWrong && NAME_ERROR}
+        </p>
+        <p id={`${id}-duration`} className={isDurationWrong ? 'error' : undefined}>
+          {isDurationWrong ? DURATION_ERROR : read ? spellDuration(read) : ''}
+        </p>
+      </div>
     </form>
   );
 }

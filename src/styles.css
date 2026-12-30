@@ -7,7 +7,7 @@ html {
   background: var(--color-stage);
   color: var(--color-text);
   color-scheme: dark;
-  font: 550 100% / 1.25 var(--font-text);
+  font: var(--weight-text) 100% / 1.25 var(--font-text);
   -webkit-text-size-adjust: 100%;
 }
 
@@ -27,7 +27,8 @@ button {
 }
 
 ol {
-  list-style: none;
+  /* An empty string, not none: with none, Safari stops telling VoiceOver that this is a list. */
+  list-style-type: '';
   padding: 0;
 }
 
@@ -37,9 +38,9 @@ ol {
 
 :focus-visible,
 [data-focus-visible] {
-  box-shadow: inset 0 0 0 5px var(--color-stage);
-  outline: 3px solid var(--color-text);
-  outline-offset: -3px;
+  box-shadow: inset 0 0 0 calc(var(--focus-ring) + 2px) var(--color-stage);
+  outline: var(--focus-ring) solid var(--color-text);
+  outline-offset: calc(-1 * var(--focus-ring));
 }
 
 .hidden-text {
@@ -53,14 +54,19 @@ ol {
 
 /* The verdict stays on top and only the list scrolls. */
 .app {
-  display: flex;
-  flex-direction: column;
+  container-type: size;
   height: var(--visible-height, 100dvh);
   inset-inline: 0;
   margin-inline: auto;
   max-width: var(--width-column);
   position: fixed;
   top: var(--visible-top, 0);
+}
+
+.layout {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
 }
 
 .scroll {
@@ -78,7 +84,7 @@ ol {
 .setlist-name {
   background: none;
   border: 0;
-  font-weight: 750;
+  font-weight: var(--weight-strong);
   min-height: var(--target-control);
   padding: 0;
   text-overflow: ellipsis;
@@ -96,7 +102,6 @@ ol {
   letter-spacing: -0.01em;
   line-height: 1.15;
   text-transform: uppercase;
-  white-space: nowrap;
 }
 
 .verdict svg {
@@ -156,8 +161,8 @@ ol {
   background: var(--color-stage);
   border: 2px solid var(--color-line);
   border-radius: var(--radius-control);
-  font-stretch: 88%;
-  font-weight: 750;
+  font-stretch: var(--font-narrow);
+  font-weight: var(--weight-strong);
   min-height: var(--target-control);
   min-width: var(--target-control);
   padding: 0 var(--space-4);
@@ -206,7 +211,7 @@ ol {
   display: flex;
   flex: 0 0 4.1em;
   font-size: var(--size-start);
-  font-stretch: 88%;
+  font-stretch: var(--font-narrow);
   font-variant-numeric: tabular-nums;
   gap: var(--space-1);
 }
@@ -224,41 +229,35 @@ ol {
   /* With larger text the name takes a line of its own instead of breaking inside words. */
   flex: 1 1 8rem;
   font-size: var(--size-song);
-  font-weight: 700;
+  font-weight: var(--weight-song);
   line-height: 1.15;
   min-width: 0;
   overflow-wrap: break-word;
 }
 
-.note {
-  display: block;
-  font-size: var(--size-note);
-  font-weight: 550;
-}
-
 .duration {
   font-size: var(--size-duration);
   font-variant-numeric: tabular-nums;
-  font-weight: 700;
+  font-weight: var(--weight-song);
   white-space: nowrap;
 }
 
 .duration small {
   font-size: var(--size-unit);
-  font-weight: 550;
+  font-weight: var(--weight-text);
 }
 
 .duration.missing {
   border-bottom: 2px dashed currentColor;
   font-size: var(--size-start);
-  font-weight: 550;
+  font-weight: var(--weight-text);
 }
 
 .end-of-show {
   align-items: center;
   color: var(--color-over);
   display: flex;
-  font-weight: 750;
+  font-weight: var(--weight-strong);
   gap: var(--space-3);
   padding: var(--space-2) var(--space-4);
 }
@@ -283,6 +282,8 @@ ol {
 }
 
 .problem {
+  display: flex;
+  flex-direction: column;
   gap: var(--space-4);
   justify-content: center;
   padding: var(--space-4);
@@ -345,7 +346,8 @@ input[aria-invalid='true'] {
   min-height: 1.25em;
 }
 
-.message.error {
+.message.error,
+.message .error {
   color: var(--color-over);
 }
 
@@ -356,7 +358,7 @@ input[aria-invalid='true'] {
   color: var(--color-accent);
   display: flex;
   font-size: var(--size-song);
-  font-weight: 750;
+  font-weight: var(--weight-strong);
   gap: var(--space-3);
   min-height: var(--target-add);
   padding: 0 var(--space-4) env(safe-area-inset-bottom);
@@ -403,16 +405,41 @@ input[aria-invalid='true'] {
   padding: var(--space-1) var(--space-2);
 }
 
-/* Too short to keep the verdict on top and still show a field: the whole page scrolls. */
-@media (max-height: 20rem) {
-  .app {
-    height: auto;
-    min-height: 100dvh;
-    position: static;
+/* A phone on its side, a keyboard open or very large text: everything scrolls and a smaller verdict stays on top. */
+@container (max-height: 24rem) {
+  .layout {
+    display: block;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* Keeps what is scrolled into view, or focused, clear of the verdict. */
+    scroll-padding-top: 3.5rem;
+  }
+
+  .top {
+    display: contents;
+  }
+
+  .setlist-name,
+  .facts {
+    margin-inline: var(--space-4);
+    width: auto;
+  }
+
+  .result {
+    background: var(--color-stage);
+    display: block;
+    padding-inline: var(--space-4);
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+
+  .verdict {
+    font-size: var(--size-title);
   }
 
   .scroll {
-    overflow-y: visible;
+    overflow: visible;
   }
 }
 

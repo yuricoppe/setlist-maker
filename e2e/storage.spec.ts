@@ -47,6 +47,7 @@ const damages: Record<string, (text: string) => string> = {
   'from a newer version': (text) => text.replace(/"version":\d+/, '"version":999'),
   'with a song of the wrong type': (text) => text.replace('"songs":[{', '"songs":[7,{'),
   'with a duration of the wrong type': (text) => text.replace('"duration":180', '"duration":"três"'),
+  'with a show time of a fraction of a minute': (text) => text.replace('"interval":30', '"interval":30,"showTime":1'),
   'with no setlist': (text) => text.replace(/"setlists":\[.*\]/, '"setlists":[]'),
 };
 

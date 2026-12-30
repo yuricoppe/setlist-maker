@@ -41,6 +41,13 @@ export function parseDuration(text: string): number | undefined | null {
   return seconds < 60 && duration > 0 ? duration : null;
 }
 
+/** Show time and interval are typed as whole numbers. `null` when the text is not one the app accepts. */
+export function parseWholeNumber(text: string, min: number): number | undefined | null {
+  const value = text.trim();
+  if (value === '') return undefined;
+  return /^[0-9]{1,3}$/.test(value) && Number(value) >= min ? Number(value) : null;
+}
+
 /** `3:45` */
 export function formatDuration(seconds: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
@@ -66,20 +73,18 @@ export function totalDuration(songs: readonly Pick<Song, 'duration'>[], interval
   };
 }
 
-/** `42 min + 3 músicas sem duração`. Rounded up, so that it always adds up with the verdict. */
-export function formatTotal({ seconds, missing }: TotalDuration): string {
-  const total = `${Math.ceil(seconds / 60)} min`;
-  if (missing === 0) return total;
-  return `${total} + ${missing} ${missing === 1 ? 'música' : 'músicas'} sem duração`;
+/** Whole minutes, rounded up so that the total and the time left always add up to the show time. */
+export function minutesOf(seconds: number): number {
+  return Math.ceil(seconds / 60);
 }
 
 /** Whether the setlist fits the show, or `null` while the show time is unknown. */
 export function verdict(total: TotalDuration, showTime: number | undefined): Verdict | null {
   if (showTime === undefined) return null;
   const left = showTime - total.seconds;
-  if (left < 0) return { kind: 'over', text: `Passa ${formatMinutes(Math.ceil(-left / 60))}` };
+  if (left < 0) return { kind: 'over', text: `Passa ${formatMinutes(minutesOf(-left))}` };
   const minutesLeft = Math.floor(left / 60);
-  if (total.missing > 0) return { kind: 'left', text: `Sobram até ${formatMinutes(Math.max(1, minutesLeft))}` };
+  if (total.missing > 0) return { kind: 'left', text: `Sobram até ${formatMinutes(minutesLeft)}` };
   if (left <= ON_TIME_UP_TO) return { kind: 'onTime', text: 'No tempo' };
   return { kind: 'left', text: `Sobram ${formatMinutes(minutesLeft)}` };
 }

@@ -1,4 +1,4 @@
-import { formatDuration, formatStart, type ScheduledSong } from './rules';
+import { formatDuration, formatStart, minutesOf, type ScheduledSong } from './rules';
 
 type Props = { row: ScheduledSong; interval: number; /** The show time, on the first song that does not fit. */ endOfShow?: number };
 
@@ -6,7 +6,7 @@ export function SongRow({ row, interval, endOfShow }: Props) {
   const { song, start, startIsMinimum, isOver, heat } = row;
   return (
     <li>
-      {endOfShow !== undefined && <p className="end-of-show">Fim dos {endOfShow / 60} min</p>}
+      {endOfShow !== undefined && <p className="end-of-show">Fim dos {minutesOf(endOfShow)} min</p>}
       <div
         className={isOver ? 'band over' : 'band'}
         style={{ '--heat': heatColour(heat), '--minutes': ((song.duration ?? 0) + interval) / 60 }}
@@ -17,10 +17,7 @@ export function SongRow({ row, interval, endOfShow }: Props) {
           {formatStart(start)}
           {startIsMinimum && <span aria-hidden="true">+</span>}
         </span>
-        <span className="song">
-          {song.name}
-          {song.note && <span className="note">{song.note}</span>}
-        </span>
+        <span className="song">{song.name}</span>
         {song.duration === undefined ? (
           <span className="duration missing">sem duração</span>
         ) : (

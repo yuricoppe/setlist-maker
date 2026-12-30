@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { formatDuration, parseDuration, schedule, totalDuration, verdict } from './rules';
+import { formatDuration, parseDuration, parseWholeNumber, schedule, totalDuration, verdict } from './rules';
 
 const songs = (...durations: (number | undefined)[]) =>
   durations.map((duration, i) => ({ id: String(i), name: `Música ${i}`, duration }));
@@ -35,6 +35,13 @@ describe('duration typed by a person', () => {
   });
 });
 
+test('show time and interval take whole numbers from their minimum up, and never cut a longer one short', () => {
+  expect(parseWholeNumber(' 55 ', 1)).toBe(55);
+  expect(parseWholeNumber('0', 0)).toBe(0);
+  expect(parseWholeNumber(' ', 1)).toBeUndefined();
+  for (const text of ['0', '1000', '-5', '5.5', '1h', 'abc']) expect(parseWholeNumber(text, 1)).toBeNull();
+});
+
 describe('total duration', () => {
   test('the interval counts only between songs', () => {
     expect(totalDuration([], 30).seconds).toBe(0);
@@ -65,7 +72,7 @@ describe('verdict', () => {
   test('with a duration missing it never promises a fit', () => {
     expect(verdict(total(120, 1), 600)?.text).toBe('Sobram até 8 min');
     expect(verdict(total(540, 1), 600)?.text).toBe('Sobram até 1 min');
-    expect(verdict(total(590, 1), 600)?.text).toBe('Sobram até 1 min');
+    expect(verdict(total(590, 1), 600)?.text).toBe('Sobram até 0 min');
   });
 
   test('a partial total that is already over is simply over', () => {

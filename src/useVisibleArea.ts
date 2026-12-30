@@ -9,10 +9,11 @@ export function useVisibleArea() {
     const viewport = window.visualViewport;
     if (!viewport) return;
     const root = document.documentElement;
+    let height = viewport.height;
+    const isZoomed = () => Math.abs(viewport.scale - 1) > 0.01;
     const update = () => {
-      const zoomed = Math.abs(viewport.scale - 1) > 0.01;
       const covered = window.innerHeight - viewport.height > 1;
-      if (zoomed || !covered) {
+      if (isZoomed() || !covered) {
         root.style.removeProperty('--visible-height');
         root.style.removeProperty('--visible-top');
         return;
@@ -22,6 +23,10 @@ export function useVisibleArea() {
     };
     const resize = () => {
       update();
+      const shrank = viewport.height < height;
+      height = viewport.height;
+      // Only for the keyboard opening. Zooming, turning the phone back or closing the keyboard must not move the list.
+      if (!shrank || isZoomed()) return;
       document.activeElement?.closest('form')?.scrollIntoView({ block: 'nearest' });
     };
     viewport.addEventListener('resize', resize);

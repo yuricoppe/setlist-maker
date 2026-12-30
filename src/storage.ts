@@ -62,7 +62,7 @@ function isSetlist(value: unknown): value is Setlist {
     typeof value.id === 'string' &&
     typeof value.name === 'string' &&
     isSeconds(value.interval) &&
-    (value.showTime === undefined || isSeconds(value.showTime)) &&
+    (value.showTime === undefined || isWholeMinutes(value.showTime)) &&
     Array.isArray(value.songs) &&
     value.songs.every(isSong)
   );
@@ -79,5 +79,7 @@ function isSong(value: unknown): value is Song {
 }
 
 const isSeconds = (value: unknown): value is number => Number.isSafeInteger(value) && Number(value) >= 0;
+
+const isWholeMinutes = (value: unknown): boolean => isSeconds(value) && value > 0 && value % 60 === 0;
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;

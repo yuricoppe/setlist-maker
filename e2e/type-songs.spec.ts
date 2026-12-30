@@ -28,11 +28,16 @@ test('a setlist is built with the keyboard alone and is still there on the next 
   await expect(verdict(page)).toHaveText('Sobram 3 min');
 });
 
-test('the empty setlist is ready to type in', async ({ page }, testInfo) => {
+test('the empty setlist is ready to type in, in Portuguese and with no script errors', async ({ page }, testInfo) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1, name: 'Setlist Maker' })).toBeAttached();
   await expect(page.getByText('Sua setlist começa aqui.')).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Nome da setlist' })).toHaveValue('Setlist sem nome');
   await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
   await checkState(page, testInfo, 'vazia');
+  expect(errors).toEqual([]);
 });
 
 test('the duration field shows how it read the text, and explains what it cannot read', async ({ page }, testInfo) => {
@@ -51,7 +56,13 @@ test('the duration field shows how it read the text, and explains what it cannot
   await expect(durationField(page)).toHaveAccessibleDescription('Não entendi essa duração. Para 3:45, digite 345.');
   await expect(nameField(page)).toHaveValue('Maré');
   await expect(songRows(page)).toHaveCount(0);
+  await expect(page.getByRole('status').filter({ hasText: 'Não entendi essa duração.' })).toBeAttached();
   await checkState(page, testInfo, 'erro-duracao');
+
+  await nameField(page).fill('');
+  await page.keyboard.press('Enter');
+  await nameField(page).fill('Maré');
+  await expect(durationField(page), 'fixing one field keeps the error of the other').toHaveAttribute('aria-invalid', 'true');
 });
 
 test('a blank name adds nothing and says what is missing', async ({ page }, testInfo) => {
@@ -86,7 +97,7 @@ test('the verdict follows the songs and the show time, complete and partial', as
   await addSongs(page, ['Sem relógio']);
   await expect(songRows(page).nth(2)).toContainText('sem duração');
   await expect(page.getByText('+ 1 música sem duração')).toBeVisible();
-  for (const [minutes, text, state] of [['8', 'Passa 3 min', 'passa-parcial'], ['12', 'Sobram até 1 min', 'no-tempo-parcial'], ['20', 'Sobram até 9 min', 'sobra-parcial']] as const) {
+  for (const [minutes, text, state] of [['8', 'Passa 3 min', 'passa-parcial'], ['12', 'Sobram até 1 min', 'no-tempo-parcial'], ['11', 'Sobram até 0 min', 'limite-parcial'], ['20', 'Sobram até 9 min', 'sobra-parcial']] as const) {
     await setShowTime(page, minutes);
     await expect(verdict(page)).toHaveText(text);
     await checkState(page, testInfo, state);
@@ -106,21 +117,41 @@ test('show time and interval are changed next to the total, and wrong text is ex
   const interval = page.getByRole('textbox', { name: /Intervalo/ });
   await expect(interval).toBeFocused();
   await interval.fill('90');
+  await page.getByRole('button', { name: 'Mais 5 segundos' }).click();
   await expect(verdict(page)).toHaveText('Sobram 2 min');
-  await page.getByRole('button', { name: 'Mais' }).click();
-  await expect(interval).toHaveValue('95');
+  await page.keyboard.press('Escape');
+  await expect(verdict(page), 'Escape puts back what was there').toHaveText('Sobram 3 min');
+  await expect(interval).toBeHidden();
+  await page.getByRole('button', { name: /Intervalo/ }).click();
+  await interval.fill('90');
+  await page.keyboard.press('Escape');
+  await expect(interval).toBeHidden();
+  await expect(verdict(page), 'typed text too').toHaveText('Sobram 3 min');
+
+  await page.getByRole('button', { name: /Intervalo/ }).click();
   await interval.fill('meio');
   await expect(interval).toHaveAccessibleDescription('Não entendi esse intervalo. Para 30 segundos, digite 30.');
   await checkState(page, testInfo, 'erro-intervalo');
   await page.keyboard.press('Escape');
   await expect(page.getByRole('button', { name: /Intervalo/ })).toBeFocused();
-  await expect(page.getByRole('button', { name: /Intervalo/ })).toContainText('1:35');
+  await expect(page.getByRole('button', { name: /Intervalo/ })).toContainText('0:30');
+  await page.getByRole('button', { name: /Intervalo/ }).click();
+  await interval.fill('90');
+  await page.keyboard.press('Enter');
+  await expect(verdict(page)).toHaveText('Sobram 2 min');
 
   await page.getByRole('button', { name: /Tempo do show/ }).click();
   const showTime = page.getByRole('textbox', { name: /Tempo do show/ });
   await showTime.fill('0');
   await expect(showTime).toHaveAccessibleDescription('Não entendi esse tempo. Para 55 minutos, digite 55.');
   await checkState(page, testInfo, 'erro-tempo-do-show');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: /Tempo do show/ })).toContainText('10 min');
+
+  await page.getByRole('button', { name: /Tempo do show/ }).click();
+  await showTime.fill('20');
+  await page.mouse.click(5, 500);
+  await expect(verdict(page), 'closing with a tap outside keeps what was typed').toHaveText('Sobram 12 min');
 });
 
 test('a song and the verdict it causes are announced', async ({ page }) => {
@@ -151,16 +182,41 @@ test('with 100 songs the verdict and the field in use are both on screen, also o
   await setShowTime(page, '55');
   await addSongs(page, ...Array.from({ length: 100 }, (_, i): [string, string] => [`Música ${i + 1}`, '3:30']));
   await expect(songRows(page)).toHaveCount(100);
-  for (const height of [844, 420]) {
+  for (const height of [844, 420, 300, 180]) {
     await page.setViewportSize({ width: 390, height });
     await nameField(page).focus();
     await expect(nameField(page)).toBeInViewport({ ratio: 1 });
     await expect(page.getByRole('button', { name: 'Adicionar', exact: true })).toBeInViewport({ ratio: 1 });
     await expect(verdict(page)).toBeInViewport({ ratio: 1 });
-    const [field, header] = await Promise.all([nameField(page).boundingBox(), page.getByRole('banner').boundingBox()]);
-    expect(field!.y).toBeGreaterThanOrEqual(header!.y + header!.height);
+    const [field, top] = await Promise.all([nameField(page).boundingBox(), verdict(page).boundingBox()]);
+    expect(field!.y).toBeGreaterThanOrEqual(top!.y + top!.height);
   }
   await checkState(page, testInfo, 'cem-musicas-tela-baixa');
+});
+
+test("the phone's keyboard brings the field into view, and zooming leaves the list where it is", async ({ page }) => {
+  await setShowTime(page, '55');
+  await addSongs(page, ...Array.from({ length: 30 }, (_, i): [string, string] => [`Música ${i + 1}`, '3:30']));
+  await nameField(page).focus();
+  // Safari on the iPhone reports its keyboard only through visualViewport, which no emulator reproduces.
+  const report = (height: number, scale: number) =>
+    page.evaluate((viewport) => {
+      Object.defineProperty(window.visualViewport, 'height', { value: viewport.height, configurable: true });
+      Object.defineProperty(window.visualViewport, 'scale', { value: viewport.scale, configurable: true });
+      window.visualViewport!.dispatchEvent(new Event('resize'));
+    }, { height, scale });
+
+  await songRows(page).first().scrollIntoViewIfNeeded();
+  await report(200, 2);
+  await expect(songRows(page).first()).toBeInViewport();
+  await report(page.viewportSize()!.height, 1);
+  await expect(songRows(page).first()).toBeInViewport();
+
+  const visible = 260;
+  await report(visible, 1);
+  for (const target of [nameField(page), verdict(page)]) {
+    await expect.poll(async () => { const box = (await target.boundingBox())!; return box.y >= 0 && box.y + box.height <= visible; }).toBe(true);
+  }
 });
 
 test('text at 200% stays in one column with nothing cut', async ({ page }, testInfo) => {
@@ -182,4 +238,12 @@ test('text at 200% stays in one column with nothing cut', async ({ page }, testI
   });
   expect(word, 'no break inside a word').toBe(1);
   await checkState(page, testInfo, 'texto-200');
+
+  await page.addStyleTag({ content: 'html{font-size:100%} *{letter-spacing:.12em!important;word-spacing:.16em!important;line-height:1.5!important}' });
+  const [box, right] = await verdict(page).evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    return [range.getBoundingClientRect().right, window.innerWidth];
+  });
+  expect(box, 'the headline wraps with wider text spacing').toBeLessThanOrEqual(right!);
 });
