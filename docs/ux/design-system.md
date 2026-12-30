@@ -56,7 +56,7 @@ Sem **Tempo do show**, a escala vai do começo ao fim da própria **Setlist**.
 - Espaço: 4, 8, 12 e 16 px; margem lateral de 16 px.
 - Alvos de 44 px; botão de adicionar com 56 px.
 - Raio de 4 px em controles; nenhum em faixas, que se encostam.
-- Sombra só na faixa no ar, para ela parecer solta da lista; véu preto translúcido atrás de um diálogo. [protótipo, direção Fita do tempo 2]
+- Sombra só na faixa no ar, para ela parecer solta da lista, e um contorno fino quando ela passa do fim do **Show**, onde a sombra não aparece [dono: 2026-12-30]; véu preto translúcido atrás de um diálogo. [protótipo, direção Fita do tempo 2]
 
 ## Movimento
 
@@ -72,6 +72,7 @@ O movimento mostra para onde cada coisa foi. [dono: 2026-12-29]
 | Apagar | a **Música** sai pela esquerda, o vão fica vazio por um instante e só então as de baixo sobem para ocupá-lo [dono: 2026-12-29] | sair em 170 ms, pausa de 120 ms, subir em 240 ms |
 | Desfazer | o contrário: a lista abre o vão e a **Música** volta por onde saiu | abrir em 240 ms, voltar em 170 ms |
 | Abrir e fechar a edição | as **Músicas** de baixo deslizam até o lugar [dono: 2026-12-30] | 240 ms |
+| Abrir um diálogo | o véu e o diálogo aparecem aos poucos | 250 ms |
 | Mover pelo menu ou teclado | as faixas trocam de lugar com o mesmo deslizar | 240 ms |
 
 A animação nunca segura a ação: a **Música** já saiu da **Setlist**, o Desfazer já está na tela e o foco já mudou enquanto ela corre.

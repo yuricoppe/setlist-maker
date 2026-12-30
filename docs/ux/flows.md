@@ -58,6 +58,8 @@ Decisões:
 - Gestos: puxar a lista para baixo cria uma **Música** no topo; segurar e arrastar reordena; deslizar para a esquerda apaga, com desfazer; deslizar para a direita edita, e tocar na faixa também. [dono: 2026-12-30] Todos têm um caminho visível. As pinças ficam fora, porque disputam com o zoom do navegador. [dono: 2026-12-29]
 - Cada gesto se revela por uma dica curta, depois que a pessoa usa o caminho visível, e a dica não volta depois que o gesto é usado. [dono: 2026-12-29] Cada dica aparece uma vez só, em aparelho com toque, quando a tarefa termina: ao fechar a edição, ao dispensar ou desfazer o aviso de apagar, ao fechar os campos de adicionar. No topo entra uma **Música** por vez, e os campos fecham depois dela. [dono: 2026-12-30] A dica de arrastar aparece depois de mover pelo menu. [dono: 2026-12-30]
 - A **Setlist** só muda ao soltar. Enquanto a **Música** está no ar, as outras abrem o lugar onde ela vai cair, e os **Inícios** e as cores já mostram a nova ordem. [protótipo, direção Fita do tempo 2]
+- Sair da alça com a **Música** no ar deixa a **Música** onde está; só Esc devolve ao lugar de antes. [dono: 2026-12-30]
+- Com uma **Música** só, "Mover para a posição…" fica desabilitado, como "Subir" e "Descer". [dono: 2026-12-30]
 - Cada movimento é anunciado: "Música X, posição 3 de 15". [dono: 2026-12-29]
 
 - Em cada **Música** ficam sempre visíveis **Início**, nome, duração e o botão de menu, discreto; a alça aparece com mouse ou foco de teclado, e no toque se segura e arrasta a faixa inteira; a **Anotação**, só quando existe. Editar, subir, descer, mover para uma posição e apagar ficam no menu. [dono: 2026-12-29]

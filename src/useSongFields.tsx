@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type ReactNode } from 'react';
-import { formatDuration, parseDuration, spellDuration } from './rules';
+import { formatDuration, isSongList, parseDuration, spellDuration } from './rules';
 
 const NAME_ERROR = 'Digite o nome da música.';
 const DURATION_ERROR = 'Não entendi essa duração. Para 3:45, digite 345.';
@@ -11,6 +11,8 @@ type Options = {
   /** The text the fields start with. */
   initial?: Draft;
   onType?: (draft: Draft) => void;
+  /** Several lines pasted into the name. Without it they become one line, as in any field. */
+  onPasteList?: (text: string) => void;
   onError: (message: string) => void;
   /** Off where a message that comes with the tap on a button would move that button away. */
   checkOnBlur?: boolean;
@@ -28,7 +30,7 @@ type SongFields = {
 };
 
 /** The name and the duration of a song, the same to add one and to edit one. */
-export function useSongFields({ nameLabel, initial, onType, onError, checkOnBlur = true }: Options): SongFields {
+export function useSongFields({ nameLabel, initial, onType, onPasteList, onError, checkOnBlur = true }: Options): SongFields {
   const [name, setName] = useState(initial?.name ?? '');
   const [duration, setDuration] = useState(initial?.duration ?? '');
   const [isNameWrong, setIsNameWrong] = useState(false);
@@ -69,6 +71,12 @@ export function useSongFields({ nameLabel, initial, onType, onError, checkOnBlur
             setName(event.target.value);
             setIsNameWrong(false);
             onType?.({ name: event.target.value, duration });
+          }}
+          onPaste={(event) => {
+            const text = event.clipboardData.getData('text');
+            if (!onPasteList || !isSongList(text)) return;
+            event.preventDefault();
+            onPasteList(text);
           }}
         />
       </label>

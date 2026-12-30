@@ -14,10 +14,18 @@ Nenhuma.
 
 ## Em aberto
 
-Feito no app à espera do dono (#9):
+Feito no app à espera do dono (#10):
 
-- **Texto que explica a alça**, lido só pelo leitor de tela: "Enter pega a música, as setas movem, Enter solta e Esc cancela." A spec não tinha essa frase.
-- **Sair da alça com a Música no ar**, por exemplo com Tab, deixa a **Música** onde ela está, em vez de devolver ao lugar de antes.
-- **Leitor de tela:** quando ele ativa a alça sem o teclado, como no celular, abre "Mover para a posição…", porque ali não há setas. Em alguns leitores de computador isso também pode acontecer.
-- **Faixa no ar depois do fim do Show:** ganha um contorno fino, porque a sombra não aparece no preto. O protótipo não tinha contorno.
-- **Uma Música só:** "Mover para a posição…" fica desabilitado, como "Subir" e "Descer".
+- **Anúncio ao confirmar a Conferência:** "15 músicas adicionadas". Com uma só, vale o anúncio de sempre, com o nome e a posição.
+- **Toque fora da Conferência** não fecha, para não perder o texto. "Cancelar" e Esc fecham.
+- **Lista já colada no campo de nome:** o texto da **Conferência** não recebe o foco, para o teclado do celular não cobrir o que foi encontrado.
+- **Formatos a mais na lista colada:** a duração também vale entre parênteses, "Maré (3:45)", e o traço, os dois-pontos ou a barra antes dela saem do nome, "Maré - 3:45".
+- **Texto todo em negrito:** a primeira linha em negrito só é o nome da **Setlist** quando a segunda não está em negrito. Assim, uma lista toda em negrito não perde a primeira **Música**.
+- **Erro na Conferência** só aparece depois de colar, de sair do campo ou de uma pausa de 1,2 s: quem digita "1." ainda não errou.
+- **Abrir um diálogo** ganhou uma entrada suave de 250 ms; antes aparecia de uma vez.
+
+Sem resposta, à espera do dono (#10):
+
+- **Duração antes do nome**, "3:45 Maré": hoje a linha inteira vira nome, com "sem duração".
+- **Colar em "Música no topo":** a lista entra no fim, como diz a spec, e não no topo.
+- **Desfazer uma lista adicionada:** hoje só apagando uma a uma.

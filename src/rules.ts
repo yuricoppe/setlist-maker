@@ -41,6 +41,45 @@ export function parseDuration(text: string): number | undefined | null {
   return seconds < 60 && duration > 0 ? duration : null;
 }
 
+const isBold = (line: string) => /^\*.+\*$/.test(line);
+
+const toLines = (text: string) =>
+  text
+    .split(/\r\n?|[\n\u2028\u2029]/)
+    // Chats and web pages add invisible characters. The one that joins the parts of an emoji stays.
+    .map((line) => line.replace(/(?!\u200d)[\p{Cf}\u3164]/gu, '').replace(/[\p{Cc}\s]+/gu, ' ').trim())
+    .filter((line) => line !== '');
+
+/** Whether a pasted text is a list to check, and not the name of one song. */
+export const isSongList = (text: string) => toLines(text).length > 1;
+
+export const countSongs = (count: number) => `${count} ${count === 1 ? 'música' : 'músicas'}`;
+
+/** A list pasted from a note or a chat: one song a line, `1. Name 3:45 note`, in the shape the app itself copies. */
+export function parseSongs(text: string): Omit<Song, 'id'>[] {
+  const lines = toLines(text);
+  const [first, second] = lines;
+  // The app copies the name of the setlist in bold, before the songs. In a list that is all in bold, the first is a song.
+  if (first !== undefined && second !== undefined && isBold(first) && !isBold(second)) lines.shift();
+  return lines.map((line) => parseSong(isBold(line) ? line.slice(1, -1) : line)).filter((song) => IS_NAME.test(song.name));
+}
+
+const IS_NAME = /[\p{L}\p{N}\p{Extended_Pictographic}]/u;
+/** `1.`, `2)`, `3 -`, `4º` or `5` in an emoji, then a bullet or a check box. Not the start of `3.45` or of `22-20 Blues`. */
+const NUMBERING = /^(?:[0-9]{1,3}(?: ?[.)–—-](?![0-9])|[ºª°]|\ufe0f?\u20e3) ?)?(?:(?:[*•·●○◦‣▪▫→☐☑✅✔–—-]|\[[ xX]?\])\ufe0f? ?)?/;
+/** Only these two ways to write a duration, and `--:--` for none: other numbers may belong to the name. */
+const DURATION = / [([]?([0-9]{1,2}[:.][0-9]{2}|--:--)(?: ?min)?[)\]]?[.,;]?(?= |$)/;
+
+function parseSong(line: string): Omit<Song, 'id'> {
+  const rest = line.replace(NUMBERING, '');
+  const match = DURATION.exec(rest);
+  const duration = match?.[1] === '--:--' ? undefined : parseDuration(match?.[1] ?? '');
+  const name = rest.slice(0, match?.index).replace(/(?: [–—|-]|[:,])$/, '');
+  if (!match || duration === null || !IS_NAME.test(name)) return { name: rest };
+  const note = rest.slice(match.index + match[0].length).replace(/^ (?:[–—|-] )?/, '');
+  return { name, ...(duration !== undefined && { duration }), ...(note !== '' && { note }) };
+}
+
 /** Show time and interval are typed as whole numbers. `null` when the text is not one the app accepts. */
 export function parseWholeNumber(text: string, min: number): number | undefined | null {
   const value = text.trim();
