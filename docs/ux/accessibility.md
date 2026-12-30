@@ -6,15 +6,21 @@ WCAG 2.2 AA, pela regra 17 do [`AGENTS.md`](../../AGENTS.md).
 
 ## Tecnologias assistivas e formas de entrada
 
-> Pendente: quais tecnologias assistivas e formas de entrada o produto suporta?
+Toque, mouse e teclado completo; VoiceOver no iPhone e no Mac; NVDA no Windows; zoom de 200% e texto ampliado. [dono: 2026-12-29]
 
 ## Padrões de interação
 
-> Pendente: que padrão das WAI-ARIA Authoring Practices cada componente complexo segue, incluindo reordenar sem arrastar?
+- **Reordenar:** subir, descer e mover para uma posição dispensam o arrasto, e cada movimento é anunciado ("Música X, posição 3 de 15"). [dono: 2026-12-29]
+- **Alça:** botão; Enter pega, setas movem, Enter solta, Esc cancela. [dono: 2026-12-29]
+- **Menu da Música:** Menu Button. [dono: 2026-12-29]
+- **Conferência e "Mover para a posição…":** Dialog (Modal). [dono: 2026-12-29]
+- **Resultado do tempo:** anunciado depois de cada mudança, sem interromper. [dono: 2026-12-29]
 
 ## Tarefas principais
 
-> Pendente: como quem usa teclado, leitor de tela ou ampliação completa cada tarefa principal?
+- **Teclado:** digita o nome, Tab, duração, Enter, e o foco volta ao nome. Reordena pela alça ou pelo menu. [dono: 2026-12-29]
+- **Leitor de tela:** ouve a **Música** adicionada com posição e tempo, cada movimento e o resultado de desfazer. [dono: 2026-12-29]
+- **Ampliação a 200%:** uma coluna, sem rolagem horizontal, com o tempo visível sem cobrir a **Música** em edição. [dono: 2026-12-29]
 
 ## Definição de pronto de UX
 
