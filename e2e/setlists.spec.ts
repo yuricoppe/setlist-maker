@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addSongs, checkState, chooseInMenu, menuButton, nameField, setShowTime, songRows, verdict } from './helpers';
+import { addSongs, checkState, chooseInMenu, menuButton, nameField, openFields, setShowTime, songRows, verdict } from './helpers';
 
 const setlistName = (page: Page) => page.getByRole('textbox', { name: 'Nome da setlist' });
 const toSetlists = (page: Page) => page.getByRole('link', { name: 'Minhas setlists' });
@@ -65,7 +65,8 @@ test('each show has its setlist, and the next show comes first', async ({ page }
 
 test('the back button of the browser goes from screen to screen', async ({ page }) => {
   await start(page);
-  await create(page, 'Festival');
+  await toSetlists(page).click();
+  await newButton(page).click();
   await expect(nameField(page), 'ready to type').toBeFocused();
   await page.goBack();
   await expect(title(page)).toBeVisible();
@@ -96,6 +97,7 @@ test('a copy starts the next show from an earlier one, with the keyboard', async
   await expect(setlistName(page)).toHaveValue('Sexta no bar (cópia)');
   await expect(songRows(page)).toHaveText([/Maré/]);
   await expect(verdict(page)).toHaveText(/Sobram 51 min/);
+  await openFields(page);
   await addSongs(page, ['Bis', '2:00']);
   await toSetlists(page).press('Enter');
   await expect(items(page), 'the first one did not change, and only it has a date').toHaveText([/Sexta no bar1 música.*\d+ [a-z]{3}/, /Sexta no bar \(cópia\)2 músicas, sobram 48 min$/]);
@@ -171,6 +173,7 @@ test('two tabs follow each other, and the last change stays', async ({ page, con
   const other = await context.newPage();
   await other.goto('/');
   await expect(songRows(other)).toHaveCount(1);
+  await openFields(other);
   await addSongs(other, ['Bis', '2:00']);
   await expect(songRows(page)).toHaveCount(2);
   await create(other, 'Festival', ['Abertura', '1:00']);

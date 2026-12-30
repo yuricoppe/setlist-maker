@@ -7,6 +7,8 @@ type Props = {
   /** On a phone the sheet covers the list. On a computer it is always beside it. */
   isOpen: boolean;
   onClose: () => void;
+  /** Also when the back button of the browser closes it. */
+  onClosed: () => void;
 };
 
 /** `size` goes from 0, the smallest letters, to 1, the largest. `breaks` are the songs that start a page. */
@@ -17,7 +19,7 @@ const SIZES = 16;
 /** From here up the sheet is beside the list. The same width as in the styles. */
 const BESIDE = '(min-width: 900px)';
 
-export function StageSheet({ name, songs, isOpen, onClose }: Props) {
+export function StageSheet({ name, songs, isOpen, onClose, onClosed }: Props) {
   const model = useRef<HTMLElement>(null);
   const cover = useRef<HTMLElement>(null);
   const back = useRef<HTMLButtonElement>(null);
@@ -33,18 +35,20 @@ export function StageSheet({ name, songs, isOpen, onClose }: Props) {
     };
     // The phone was turned or the window grew: nothing is covered any more, and there is no button to go back.
     const beside = matchMedia(BESIDE);
+    const printButton = print.current;
     const onBeside = () => {
-      if (!beside.matches) return;
-      onClose();
-      print.current?.focus();
+      if (beside.matches) onClose();
     };
+    onBeside();
     document.addEventListener('keydown', onKey);
     beside.addEventListener('change', onBeside);
     return () => {
       document.removeEventListener('keydown', onKey);
       beside.removeEventListener('change', onBeside);
+      if (beside.matches) printButton?.focus();
+      else onClosed();
     };
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, onClosed]);
 
   return (
     <aside ref={cover} className="sheet" aria-label="Folha de palco" data-open={isOpen || undefined} style={{ '--digits': String(songs.length).length }}>

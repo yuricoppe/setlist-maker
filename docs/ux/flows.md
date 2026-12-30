@@ -82,7 +82,8 @@ Estados: Prévia, Copiado, Falha ao copiar
 | De | Evento | Para | O que a tela mostra |
 | --- | --- | --- | --- |
 | F1:Editando | pede a **Folha de palco** | Prévia | a folha como vai sair no papel |
-| Prévia | imprime ou volta | F1:Editando | a impressão do navegador, que também salva em PDF |
+| Prévia | imprime | Prévia | a impressão do navegador, que também salva em PDF; a prévia continua aberta, porque o navegador não avisa se a pessoa cancelou [dono: 2026-12-30] |
+| Prévia | volta | F1:Editando | a lista, onde estava |
 | F1:Editando | copia como texto | Copiado | confirmação de que o texto foi copiado |
 | F1:Editando | o navegador recusa a cópia | Falha ao copiar | o texto selecionável, para copiar à mão |
 
@@ -109,12 +110,17 @@ Estados: Lista de setlists, Desfazer disponível
 | --- | --- | --- | --- |
 | F1:Editando | abre Minhas setlists | Lista de setlists | as **Setlists** deste aparelho |
 | Lista de setlists | abre uma, duplica uma ou cria outra | F1:Editando | a **Setlist** escolhida, a cópia ou uma vazia |
+| Lista de setlists | dá uma data ao **Show**, muda ou tira | Lista de setlists | a **Setlist** no novo lugar |
 | Lista de setlists | apaga uma | Desfazer disponível | a **Setlist** sai da lista, com a opção de desfazer |
 | Desfazer disponível | desfaz, faz outra ação ou dispensa o aviso | Lista de setlists | a lista atual |
 
 Decisões:
 
 - A cópia leva **Músicas**, **Anotações**, **Intervalo** e **Tempo do show**. A data fica em branco e o nome ganha "(cópia)". [dono: 2026-12-29]
+- Cada tela tem seu endereço, e o botão voltar do navegador vai de uma à outra, inclusive da prévia da **Folha de palco** para a lista. [dono: 2026-12-30]
+- O título da página é o nome da **Setlist**, e o navegador o sugere como nome do PDF. [dono: 2026-12-30]
+- Na volta a Minhas setlists, o foco vai para a **Setlist** de onde a pessoa veio. Ao apagar, segue a regra da lista de **Músicas**. [issue #13]
+- Uma mudança que uma aba não conseguiu salvar não some quando outra aba grava. [princípio 3]
 
 Casos de borda considerados: nenhuma **Setlist** depois de apagar a última, muitas **Setlists**, nomes iguais.
 

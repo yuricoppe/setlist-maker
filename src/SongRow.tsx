@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { heatColour } from './heatColour';
 import { formatDuration, formatStart, minutesOf, type ScheduledSong } from './rules';
 import { SongHandle, type HandleProps } from './SongHandle';
 import { SongMenu } from './SongMenu';
@@ -68,13 +69,6 @@ export function SongRow({ row, interval, endOfShow, form, isFirst, isLast, handl
       )}
     </li>
   );
-}
-
-/** The colour of a moment of the show: three stretches between the four heat tokens. */
-function heatColour(heat: number): string {
-  const stretch = Math.min(2, Math.floor(heat * 3));
-  const progress = Math.round((heat * 3 - stretch) * 100);
-  return `color-mix(in srgb, var(--color-heat-${stretch + 2}) ${progress}%, var(--color-heat-${stretch + 1}))`;
 }
 
 function ClockIcon() {

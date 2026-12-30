@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
-import { addSongs, checkState, nameField, songRows } from './helpers';
+import { addSongs, checkState, nameField, openFields, songRows } from './helpers';
 
 const WARNING = 'Suas mudanças não estão sendo salvas neste aparelho.';
 
@@ -85,6 +85,7 @@ test('setlists saved by the first version of the app still open', async ({ page 
   await page.evaluate(() => localStorage.setItem('setlist-maker', '{"version":1,"openId":"a","setlists":[{"id":"a","name":"Sexta no bar","interval":30,"songs":[{"id":"s","name":"Maré"}]}]}'));
   await page.reload();
   await expect(songRows(page)).toHaveText([/Maré/]);
+  await openFields(page);
   await addSongs(page, ['Bis']);
   await page.reload();
   await expect(songRows(page)).toHaveCount(2);

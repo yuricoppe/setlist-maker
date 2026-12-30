@@ -52,6 +52,8 @@ As duas fontes têm licença livre (OFL) e vão com o app.
 | Fundo ao apagar, ao editar | `#a3122a`, `#0b5d3b` |
 | **Folha de palco**: papel, tinta, fundo da prévia | `#ffffff`, `#000000`, `#2b2b2b` |
 
+Em Minhas setlists, a cor vem da posição na lista, em uma escala de sete itens, ou da lista inteira quando passa disso. [protótipo, direção Fita do tempo 2]
+
 Sem **Tempo do show**, a escala vai do começo ao fim da própria **Setlist**.
 
 ## Espaço e raio
@@ -76,6 +78,7 @@ O movimento mostra para onde cada coisa foi. [dono: 2026-12-29]
 | Desfazer | o contrário: a lista abre o vão e a **Música** volta por onde saiu | abrir em 240 ms, voltar em 170 ms |
 | Abrir e fechar a edição | as **Músicas** de baixo deslizam até o lugar [dono: 2026-12-30] | 240 ms |
 | Abrir a **Folha de palco** no celular | a prévia aparece aos poucos sobre a lista, como um diálogo | 250 ms |
+| Ir para outra tela | a tela aparece aos poucos | 250 ms |
 | Abrir um diálogo | o véu e o diálogo aparecem aos poucos [dono: 2026-12-30] | 250 ms |
 | Mover pelo menu ou teclado | as faixas trocam de lugar com o mesmo deslizar | 240 ms |
 
