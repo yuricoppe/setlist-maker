@@ -18,6 +18,7 @@ Origens: **dono** (pedido do dono), **rodada N**, **pesquisa**, **spec**, **cont
 | I-09 | Blocos livres: set 1, pausa, set 2, bis | dono | anotada |
 | I-10 | Baixar e restaurar uma cópia dos dados em arquivo | dono | anotada |
 | I-11 | Abrir sem internet depois da primeira visita | dono | slice 8 (#14) |
+| I-13 | Informar a hora em que o Show começa e ver o Início de cada Música na hora do relógio | dono | anotada |
 
 ## Palco
 
