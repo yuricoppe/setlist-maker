@@ -4,15 +4,17 @@ const SLIDE = { duration: 170, easing: 'cubic-bezier(.4,0,.8,.4)' };
 const ARRIVE = { duration: 170, easing: 'cubic-bezier(.2,.8,.2,1)' };
 const PAUSE = 120;
 const GLIDE = { duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards', id: 'glide' } as const;
+const LAND = { duration: 300, easing: 'cubic-bezier(.3,1.35,.5,1)' };
 const OUT = 'translateX(-100%)';
 
-const isReduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const topOf = (element: Element) => element.getBoundingClientRect().top;
+export const isReduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const topOf = (element: Element) => element.getBoundingClientRect().top;
 
 /** What moves on its own. The end of the show passes from song to song, so it is not part of any of them. */
 function linesOf(list: HTMLElement) {
   const lines = new Map<string, HTMLElement>();
-  for (const line of list.querySelectorAll<HTMLElement>('[data-song] > :last-child, .end-of-show, [data-after-songs]')) {
+  // A song being carried follows the finger instead.
+  for (const line of list.querySelectorAll<HTMLElement>('[data-song] > :last-child:not([data-carry]), .end-of-show, [data-after-songs]')) {
     lines.set(line.matches('.end-of-show') ? 'end of show' : (line.parentElement?.dataset.song ?? 'after songs'), line);
   }
   return lines;
@@ -63,6 +65,17 @@ export function settle(band: HTMLElement, onEnd: () => void) {
   if (isReduced()) return onEnd();
   const animation = band.animate([{ transform: from }, { transform: 'none' }], ARRIVE);
   whenOver(animation, onEnd);
+}
+
+/** A song let go goes from where it was seen to its place, a little past it and back. */
+export function land(line: HTMLElement, distance: number, size: number) {
+  if (isReduced()) return delete line.dataset.carry;
+  line.dataset.carry = 'landing';
+  const animation = line.animate([{ transform: `translateY(${distance}px) scale(${size})` }, { transform: 'none' }], LAND);
+  whenOver(animation, () => {
+    // It may have been picked up again.
+    if (line.dataset.carry === 'landing') delete line.dataset.carry;
+  });
 }
 
 function whenOver(animation: Animation, then: () => void) {

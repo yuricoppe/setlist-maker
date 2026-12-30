@@ -118,7 +118,7 @@ Não há estado de carregamento: os dados são lidos do próprio aparelho. [ADR 
 | Cor da faixa | principal | sempre | fundo da faixa: esquenta ao longo do show e vira preto no que passa do **Tempo do show** | o estouro se vê sem ler número; o texto continua lá [princípio 1] [dono: 2026-12-29] |
 | **Anotação** | secundário | quando existe; edita-se em Editar | texto na linha | vazia em toda linha seria ruído [craft 3] |
 | Editar, Subir, Descer, Mover para a posição…, Apagar | sob demanda | ao abrir o menu da **Música** | menu | cinco botões por linha disputariam atenção com a ordem e o tempo [dono: 2026-12-29] |
-| Desfazer | sob demanda | depois de apagar, até a próxima ação ou até ser dispensado | aviso com botão | ação reversível não pede confirmação [princípio 3] |
+| Desfazer | sob demanda | depois de apagar, até a próxima ação ou até ser dispensado | aviso com botão, embaixo da lista, e Ctrl+Z (Cmd+Z no Mac) | ação reversível não pede confirmação [princípio 3]; embaixo, a lista não pula, e pelo Tab o botão ficaria longe [dono: 2026-12-30] |
 | Aviso de não salvo | principal | só quando a gravação falha | aviso persistente com Copiar como texto | raro, mas de alto impacto [craft 2] |
 | Aviso dos dados | secundário | sempre, em Minhas setlists | texto discreto | a pessoa precisa saber antes de perder [dono: 2026-12-29] |
 | **Folha de palco** | principal quando a lista está pronta | sempre, desabilitada sem **Músicas** | no celular, botão que abre a prévia; no computador, a folha ao vivo ao lado da lista | é o fim da tarefa [job: J3] [dono: 2026-12-29] |

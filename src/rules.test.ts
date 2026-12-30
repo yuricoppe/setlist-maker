@@ -113,9 +113,10 @@ describe('schedule', () => {
   });
 });
 
+const order = (id: string, to: number) => moveSong(songs(60, 60, 60, 60), id, to).map((song) => song.id).join('');
+
 describe('order', () => {
   test('a moved song takes the position, and one past an end stops at the end', () => {
-    const order = (id: string, to: number) => moveSong(songs(60, 60, 60, 60), id, to).map((song) => song.id).join('');
     expect(order('0', 2)).toBe('1203');
     expect(order('3', 1)).toBe('0312');
     expect(order('1', 9)).toBe('0231');

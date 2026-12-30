@@ -24,7 +24,7 @@ export async function setShowTime(page: Page, minutes: string) {
 /** A state of the spec: scanned for accessibility violations and captured as evidence. */
 export async function checkState(page: Page, testInfo: TestInfo, name: string) {
   // On touch, React Aria waits up to 0.6 s for the phone's keyboard before it shows a popover.
-  for (const dialog of await page.locator('.popover').all()) await expect(dialog).toHaveCSS('opacity', '1');
+  for (const dialog of await page.locator('.popover, .overlay, .modal').all()) await expect(dialog).toHaveCSS('opacity', '1');
   // Before the scan: axe scrolls the page, and a popover closes on scroll.
   await page.screenshot({ path: testInfo.outputPath(`${name}.png`) });
   const { violations } = await new AxeBuilder({ page })

@@ -1,10 +1,11 @@
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { AddSong } from './AddSong';
 import { EditSong } from './EditSong';
 import { findSong, glide, removeSong, returnSong } from './listMotion';
 import { Notice } from './Notice';
-import { DEFAULT_NAME, formatDuration, minutesOf, schedule, totalDuration, verdict, type Setlist, type Song } from './rules';
+import { DEFAULT_NAME, formatDuration, minutesOf, moveSong, schedule, totalDuration, verdict, type Setlist, type Song } from './rules';
+import { MoveDialog } from './MoveDialog';
 import { NumberSetting } from './NumberSetting';
 import { SongRow } from './SongRow';
 import { knowsGesture, learnGesture, newId, type Gesture } from './storage';
@@ -18,6 +19,7 @@ type Props = { setlist: Setlist; onChange: (update: (setlist: Setlist) => Setlis
 const HINTS: Record<Gesture, string> = {
   delete: 'Dá para deslizar para a esquerda para apagar.',
   edit: 'Dá para deslizar para a direita para editar.',
+  move: 'Dá para segurar a faixa e arrastar.',
   create: 'Dá para puxar a lista para baixo para criar uma música no topo.',
 };
 
@@ -32,6 +34,10 @@ export function OpenSetlist({ setlist, onChange, isSaved }: Props) {
   const [editing, setEditing] = useState<string[]>([]);
   /** The last deletion, until the next change. */
   const [deleted, setDeleted] = useState<{ song: Song; index: number } | null>(null);
+  /** The song being carried and where it would land. The setlist changes only when it is dropped. */
+  const [carried, setCarried] = useState<{ id: string; to: number; isByKeyboard: boolean } | null>(null);
+  /** The song whose new position is being typed. */
+  const [positioning, setPositioning] = useState<string | null>(null);
   const [hint, setHint] = useState<Gesture | null>(null);
   const [draft, setDraft] = useState<Draft>({ name: '', duration: '' });
   const [said, setSaid] = useState('');
@@ -43,16 +49,19 @@ export function OpenSetlist({ setlist, onChange, isSaved }: Props) {
   const lastEdited = useRef<string>(undefined);
   const total = totalDuration(songs, interval);
   const result = verdict(total, showTime);
-  const rows = schedule(songs, interval, showTime);
+  const rows = schedule(carried ? moveSong(songs, carried.id, carried.to) : songs, interval, showTime);
   const showMinutes = showTime === undefined ? undefined : minutesOf(showTime);
   /** Announced even when it repeats the last text. */
   const say = (text: string) => setSaid((last) => (last === text ? `${text}\u00a0` : text));
+  const moving = songs.find((song) => song.id === positioning);
+  const help = useId();
   const firstOver = rows.find((row) => row.isOver);
 
   /** Every change by the person: it ends the chance to undo the one before. */
   const change = (update: (setlist: Setlist) => Setlist) => {
     setDeleted(null);
     setHint(null);
+    setCarried(null);
     onChange(update);
   };
   const setSongs = (update: (songs: Song[]) => Song[]) => change((old) => ({ ...old, songs: update(old.songs) }));
@@ -178,6 +187,55 @@ export function OpenSetlist({ setlist, onChange, isSaved }: Props) {
     if (deleted) suggest('delete');
   };
 
+  const indexOf = (id: string) => songs.findIndex((song) => song.id === id);
+  const sayPosition = (id: string, to: number) => say(`${songs[indexOf(id)]?.name}, posição ${to + 1} de ${songs.length}`);
+  /** Moves a song and keeps it in view, with the focus on it. */
+  const move = (id: string, to: number) => {
+    if (!list.current) return;
+    glide(list.current, () => {
+      flushSync(() => setSongs((old) => moveSong(old, id, to)));
+      focusSong(id, { preventScroll: true });
+      findSong(list.current!, id)?.scrollIntoView({ block: 'nearest' });
+    });
+    sayPosition(id, to);
+    suggest('move');
+  };
+  const carry = (id: string, to: number, isByKeyboard: boolean) => {
+    if (list.current) glide(list.current, () => flushSync(() => setCarried({ id, to, isByKeyboard })));
+  };
+  const focusHandle = (id: string) => {
+    findSong(list.current!, id)?.querySelector<HTMLElement>('.handle')?.focus({ preventScroll: true });
+  };
+  const carryByKey = (id: string, by: -1 | 1) => {
+    const to = Math.max(0, Math.min(songs.length - 1, (carried?.to ?? indexOf(id)) + by));
+    carry(id, to, true);
+    // Some browsers drop the focus of an element that changes places.
+    focusHandle(id);
+    findSong(list.current!, id)?.scrollIntoView({ block: 'nearest' });
+    sayPosition(id, to);
+  };
+  /** Keeps the song where it was carried to. The rest of the list is already in place. */
+  const drop = () => {
+    if (!carried) return false;
+    const { id, to } = carried;
+    const hasMoved = to !== indexOf(id);
+    if (hasMoved) setSongs((old) => moveSong(old, id, to));
+    setCarried(null);
+    return hasMoved;
+  };
+  const putBack = () => {
+    if (!carried || !list.current) return;
+    const { id, isByKeyboard } = carried;
+    glide(list.current, () => flushSync(() => setCarried(null)));
+    if (isByKeyboard) focusHandle(id);
+    sayPosition(id, indexOf(id));
+  };
+  const closePositioning = (then: (id: string) => void) => {
+    if (!positioning) return;
+    flushSync(() => setPositioning(null));
+    then(positioning);
+  };
+
   useUndoKey(deleted !== null, undo);
 
   useListGestures(list, pull, {
@@ -193,6 +251,14 @@ export function OpenSetlist({ setlist, onChange, isSaved }: Props) {
       // The new song may land under a finger that is tapping twice.
       if (!isSecondTap()) edit(id);
     },
+    onCarry: (id, to) => carry(id, to, false),
+    onDrop: (id, isByHandle) => {
+      learnGesture('move');
+      if (carried && flushSync(drop)) sayPosition(id, carried.to);
+      if (isByHandle) focusHandle(id);
+      else focusSong(id, { preventScroll: true });
+    },
+    onPutBack: putBack,
     onPull: isEmpty
       ? undefined
       : () => {
@@ -295,7 +361,7 @@ export function OpenSetlist({ setlist, onChange, isSaved }: Props) {
             <p className="empty">Sua setlist começa aqui. Digite a primeira música.</p>
           ) : (
             <ol className="songs" aria-label="Músicas">
-              {rows.map((row) => {
+              {rows.map((row, index) => {
                 const { id } = row.song;
                 return (
                   <SongRow
@@ -303,7 +369,22 @@ export function OpenSetlist({ setlist, onChange, isSaved }: Props) {
                     row={row}
                     interval={interval}
                     endOfShow={row === firstOver ? showTime : undefined}
+                    isFirst={index === 0}
+                    isLast={index === rows.length - 1}
+                    handle={{
+                      isHeld: carried?.id === id && carried.isByKeyboard,
+                      help,
+                      onPickUp: () => {
+                        carry(id, index, true);
+                        sayPosition(id, index);
+                      },
+                      onStep: (by) => carryByKey(id, by),
+                      onDrop: drop,
+                      onCancel: putBack,
+                      onAskPosition: () => setPositioning(id),
+                    }}
                     onEdit={() => edit(id)}
+                    onStep={(by) => move(id, index + by)}
                     onDelete={() => remove(id)}
                     form={
                       editing.includes(id) && (
@@ -338,6 +419,19 @@ export function OpenSetlist({ setlist, onChange, isSaved }: Props) {
           </Notice>
         ) : (
           hint && <Notice onDismiss={dismiss}>{HINTS[hint]}</Notice>
+        )}
+        <p id={help} hidden>
+          Enter pega a música, as setas movem, Enter solta e Esc cancela.
+        </p>
+        {moving && (
+          <MoveDialog
+            song={moving.name}
+            position={indexOf(moving.id) + 1}
+            count={songs.length}
+            onMove={(position) => closePositioning((id) => move(id, position - 1))}
+            onCancel={() => closePositioning((id) => focusSong(id, { preventScroll: true }))}
+            onError={say}
+          />
         )}
         <output className="hidden-text" data-live-announcer="true">
           {said}

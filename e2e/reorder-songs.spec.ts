@@ -202,7 +202,7 @@ test.describe('touch', () => {
     await setShowTime(page, '8');
     const end = page.getByText('Fim dos 8 min');
     const [line, bis] = [(await end.boundingBox())!, (await band(page, 'Bis').boundingBox())!];
-    await holdAndDrag(page, band(page, 'Bis'), -130, async () => {
+    await holdAndDrag(page, band(page, 'Bis'), -170, async () => {
       await expectOrder(page, 'Bis', 'Abertura', 'Maré');
       expect((await band(page, 'Bis').boundingBox())!.y).toBeLessThan(bis.y - 100);
       expect((await end.boundingBox())!.y).toBeGreaterThan(line.y - 60);

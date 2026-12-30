@@ -85,7 +85,7 @@ const isWholeMinutes = (value: unknown): boolean => isSeconds(value) && value > 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 
 const GESTURES_KEY = 'setlist-maker-gestures';
-export type Gesture = 'delete' | 'edit' | 'create';
+export type Gesture = 'delete' | 'edit' | 'create' | 'move';
 /** Kept in memory too, for when storage is blocked. */
 const known = new Set<string>();
 

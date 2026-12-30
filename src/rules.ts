@@ -59,6 +59,13 @@ export function spellDuration(seconds: number): string {
   return [minutes > 0 && `${minutes} min`, seconds % 60 > 0 && `${seconds % 60} s`].filter(Boolean).join(' ');
 }
 
+/** The same songs with one of them at another index. Past an end, it stops at the end. */
+export function moveSong(songs: readonly Song[], id: string, to: number): Song[] {
+  const song = songs.find((each) => each.id === id);
+  const others = songs.filter((each) => each !== song);
+  return song ? others.toSpliced(Math.max(0, to), 0, song) : others;
+}
+
 /** `0h06`, never to be taken for a duration. */
 export function formatStart(seconds: number): string {
   const minutes = Math.floor(seconds / 60);
