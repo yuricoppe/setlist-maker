@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addSongs, checkState, durationField, nameField, setShowTime, songRows, verdict } from './helpers';
+import { addSongs, checkState, durationField, nameField, reportVisibleArea, setShowTime, songRows, verdict } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -198,22 +198,14 @@ test("the phone's keyboard brings the field into view, and zooming leaves the li
   await setShowTime(page, '55');
   await addSongs(page, ...Array.from({ length: 30 }, (_, i): [string, string] => [`Música ${i + 1}`, '3:30']));
   await nameField(page).focus();
-  // Safari on the iPhone reports its keyboard only through visualViewport, which no emulator reproduces.
-  const report = (height: number, scale: number) =>
-    page.evaluate((viewport) => {
-      Object.defineProperty(window.visualViewport, 'height', { value: viewport.height, configurable: true });
-      Object.defineProperty(window.visualViewport, 'scale', { value: viewport.scale, configurable: true });
-      window.visualViewport!.dispatchEvent(new Event('resize'));
-    }, { height, scale });
-
   await songRows(page).first().scrollIntoViewIfNeeded();
-  await report(200, 2);
+  await reportVisibleArea(page, 200, 2);
   await expect(songRows(page).first()).toBeInViewport();
-  await report(page.viewportSize()!.height, 1);
+  await reportVisibleArea(page, page.viewportSize()!.height, 1);
   await expect(songRows(page).first()).toBeInViewport();
 
   const visible = 260;
-  await report(visible, 1);
+  await reportVisibleArea(page, visible, 1);
   for (const target of [nameField(page), verdict(page)]) {
     await expect.poll(async () => { const box = (await target.boundingBox())!; return box.y >= 0 && box.y + box.height <= visible; }).toBe(true);
   }
