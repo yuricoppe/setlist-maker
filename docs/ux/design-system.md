@@ -32,6 +32,8 @@ As escalas abaixo saíram do protótipo escolhido, a direção D da branch `prot
 | Texto e campos | Archivo 550 | 16,5 px |
 | **Início** e **Anotação** | Archivo 550 | 14 e 14,5 px |
 
+Na **Folha de palco**, tudo é medido em partes da largura do papel, e a prévia é o papel em miniatura. Em A4: nome da **Setlist**, Anton, 30 pt; **Música**, Archivo 700, de 27 a 44 pt; **Anotação**, 62% da letra da **Música**. [protótipo, direção Fita do tempo 2]
+
 As duas fontes têm licença livre (OFL) e vão com o app.
 
 ## Cor
@@ -48,6 +50,7 @@ As duas fontes têm licença livre (OFL) e vão com o app.
 | Texto secundário | `#cfc9dc` |
 | Passa, No tempo, Sobram | `#ff8f6b`, `#8ff0b4`, `#ffffff`, sempre com ícone e texto |
 | Fundo ao apagar, ao editar | `#a3122a`, `#0b5d3b` |
+| **Folha de palco**: papel, tinta, fundo da prévia | `#ffffff`, `#000000`, `#2b2b2b` |
 
 Sem **Tempo do show**, a escala vai do começo ao fim da própria **Setlist**.
 
@@ -72,6 +75,7 @@ O movimento mostra para onde cada coisa foi. [dono: 2026-12-29]
 | Apagar | a **Música** sai pela esquerda, o vão fica vazio por um instante e só então as de baixo sobem para ocupá-lo [dono: 2026-12-29] | sair em 170 ms, pausa de 120 ms, subir em 240 ms |
 | Desfazer | o contrário: a lista abre o vão e a **Música** volta por onde saiu | abrir em 240 ms, voltar em 170 ms |
 | Abrir e fechar a edição | as **Músicas** de baixo deslizam até o lugar [dono: 2026-12-30] | 240 ms |
+| Abrir a **Folha de palco** no celular | a prévia aparece aos poucos sobre a lista, como um diálogo | 250 ms |
 | Abrir um diálogo | o véu e o diálogo aparecem aos poucos [dono: 2026-12-30] | 250 ms |
 | Mover pelo menu ou teclado | as faixas trocam de lugar com o mesmo deslizar | 240 ms |
 

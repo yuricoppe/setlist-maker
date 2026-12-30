@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
+import { useCallback, useId, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { AddSong } from './AddSong';
 import { CopyButton } from './CopyButton';
@@ -11,6 +11,7 @@ import { MoveDialog } from './MoveDialog';
 import { NumberSetting } from './NumberSetting';
 import { PasteDialog } from './PasteDialog';
 import { SongRow } from './SongRow';
+import { StageSheet } from './StageSheet';
 import { knowsGesture, learnGesture, newId, type Gesture } from './storage';
 import { useListGestures } from './useListGestures';
 import type { Draft } from './useSongFields';
@@ -55,6 +56,13 @@ export function OpenSetlist({ setlist, onChange, isSaved }: Props) {
   const [isCopyRefused, setIsCopyRefused] = useState(false);
   /** What had the focus before the dialog to paste or to copy opened. */
   const openedFrom = useRef<HTMLElement>(null);
+  /** Whether the stage sheet covers the list, on a phone. */
+  const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const sheetButton = useRef<HTMLButtonElement>(null);
+  const closeSheet = useCallback(() => {
+    flushSync(() => setIsSheetOpen(false));
+    sheetButton.current?.focus({ preventScroll: true });
+  }, []);
   const lastAdded = useRef(-Infinity);
   const lastEdited = useRef<string>(undefined);
   const total = totalDuration(songs, interval);
@@ -288,7 +296,7 @@ export function OpenSetlist({ setlist, onChange, isSaved }: Props) {
     if (!isSaved && adder.current?.contains(document.activeElement)) adder.current.scrollIntoView({ block: 'end' });
   }, [isSaved, adder]);
 
-  useUndoKey(deleted !== null && pasted === null && !isCopyRefused, undo);
+  useUndoKey(deleted !== null && pasted === null && !isCopyRefused && !isSheetOpen, undo);
 
   useListGestures(list, pull, {
     onSwipeLeft: (id) => {
@@ -331,7 +339,8 @@ export function OpenSetlist({ setlist, onChange, isSaved }: Props) {
   });
 
   /** In the order on screen, also while a song is held. */
-  const asText = setlistText({ name, songs: rows.map((row) => row.song) });
+  const inOrder = rows.map((row) => row.song);
+  const asText = setlistText({ name, songs: inOrder });
   const copyButton = (
     <CopyButton
       text={asText}
@@ -360,174 +369,180 @@ export function OpenSetlist({ setlist, onChange, isSaved }: Props) {
   );
 
   return (
-    <div className="app">
-      <div className="layout">
-        <header className="top">
-          <h1 className="hidden-text">Setlist Maker</h1>
-          <input
-            className="setlist-name"
-            aria-label="Nome da setlist"
-            autoComplete="off"
-            value={name}
-            onChange={(event) => change((old) => ({ ...old, name: event.target.value }))}
-            onFocus={(event) => name === DEFAULT_NAME && event.target.select()}
-            onBlur={() => name.trim() === '' && change((old) => ({ ...old, name: DEFAULT_NAME }))}
-          />
-          {/* data-live-announcer keeps React Aria from hiding it while a popover is open. */}
-          <output className="result" aria-label="Resultado do tempo" data-live-announcer="true">
-            {result && (
-              <span className={`verdict ${result.kind}`} style={{ '--length': result.text.length }}>
-                <VerdictIcon kind={result.kind} />
-                <span>{result.text}</span>
-              </span>
-            )}
-          </output>
-          <div className="facts">
-            <span>
-              {minutesOf(total.seconds)} min{showMinutes !== undefined && ' de'}
-            </span>
-            <NumberSetting
-              label="Tempo do show"
-              unit="minutos"
-              text={showMinutes === undefined ? 'Quanto tempo vocês têm de show?' : `${showMinutes} min`}
-              name={showMinutes === undefined ? undefined : `${showMinutes} min, Tempo do show`}
-              value={showMinutes}
-              min={1}
-              optional
-              error="Não entendi esse tempo. Para 55 minutos, digite 55."
-              onChange={(minutes) => change((old) => ({ ...old, showTime: minutes === undefined ? undefined : minutes * 60 }))}
-              onError={say}
+    <>
+      <div className="app">
+        <div className="layout">
+          <header className="top">
+            <h1 className="hidden-text">Setlist Maker</h1>
+            <input
+              className="setlist-name"
+              aria-label="Nome da setlist"
+              autoComplete="off"
+              value={name}
+              onChange={(event) => change((old) => ({ ...old, name: event.target.value }))}
+              onFocus={(event) => name === DEFAULT_NAME && event.target.select()}
+              onBlur={() => name.trim() === '' && change((old) => ({ ...old, name: DEFAULT_NAME }))}
             />
-            {total.missing > 0 && (
-              <span>
-                + {countSongs(total.missing)} sem duração
-              </span>
-            )}
-            <NumberSetting
-              label="Intervalo"
-              unit="segundos"
-              text={`Intervalo ${formatDuration(interval)}`}
-              value={interval}
-              min={0}
-              error="Não entendi esse intervalo. Para 30 segundos, digite 30."
-              onChange={(seconds) => seconds !== undefined && change((old) => ({ ...old, interval: seconds }))}
-              onError={say}
-            />
-          </div>
-        </header>
-        <main ref={list} className="scroll">
-          <div ref={pull} className="pull" aria-hidden="true">
-            <span>Puxe para criar no topo</span>
-            <span>Solte para criar no topo</span>
-          </div>
-          {adding === 'top' && !isEmpty && (
-            <>
-              {fields}
-              <button type="button" className="toggle" onClick={closeFields}>
-                Fechar
-              </button>
-            </>
-          )}
-          {isEmpty ? (
-            <div className="empty">
-              <p>Sua setlist começa aqui. Digite a primeira música ou cole a lista que você já tem.</p>
-              <button type="button" className="button main" onClick={pasteFromButton}>
-                Colar lista
-              </button>
-            </div>
-          ) : (
-            <ol className="songs" aria-label="Músicas">
-              {rows.map((row, index) => {
-                const { id } = row.song;
-                return (
-                  <SongRow
-                    key={id}
-                    row={row}
-                    interval={interval}
-                    endOfShow={row === firstOver ? showTime : undefined}
-                    isFirst={index === 0}
-                    isLast={index === rows.length - 1}
-                    handle={{
-                      isHeld: carried?.id === id && carried.isByKeyboard,
-                      help,
-                      onPickUp: () => carryByKey(id, 0),
-                      onStep: (by) => carryByKey(id, by),
-                      onDrop: drop,
-                      onCancel: putBack,
-                      onAskPosition: () => setPositioning(id),
-                    }}
-                    onEdit={() => edit(id)}
-                    onStep={(by) => move(id, index + by)}
-                    onDelete={() => remove(id)}
-                    form={
-                      editing.includes(id) && (
-                        <EditSong
-                          song={row.song}
-                          onSave={(song) => closeEdit(id, () => setSongs((old) => old.map((each) => (each.id === id ? { id, ...song } : each))))}
-                          onCancel={() => closeEdit(id)}
-                          onError={say}
-                        />
-                      )
-                    }
-                  />
-                );
-              })}
-            </ol>
-          )}
-          {(adding !== 'top' || isEmpty) && (
-            <div ref={adder} data-after-songs>
-              {(adding || isEmpty) && fields}
-              {!isEmpty && (
-                <button ref={toggle} type="button" className="toggle" aria-expanded={adding !== null} onClick={toggleFields}>
-                  {!adding && <span aria-hidden="true">+</span>}
-                  {adding ? 'Fechar' : 'Adicionar música'}
-                </button>
+            {/* data-live-announcer keeps React Aria from hiding it while a popover is open. */}
+            <output className="result" aria-label="Resultado do tempo" data-live-announcer="true">
+              {result && (
+                <span className={`verdict ${result.kind}`} style={{ '--length': result.text.length }}>
+                  <VerdictIcon kind={result.kind} />
+                  <span>{result.text}</span>
+                </span>
               )}
+            </output>
+            <div className="facts">
+              <span>
+                {minutesOf(total.seconds)} min{showMinutes !== undefined && ' de'}
+              </span>
+              <NumberSetting
+                label="Tempo do show"
+                unit="minutos"
+                text={showMinutes === undefined ? 'Quanto tempo vocês têm de show?' : `${showMinutes} min`}
+                name={showMinutes === undefined ? undefined : `${showMinutes} min, Tempo do show`}
+                value={showMinutes}
+                min={1}
+                optional
+                error="Não entendi esse tempo. Para 55 minutos, digite 55."
+                onChange={(minutes) => change((old) => ({ ...old, showTime: minutes === undefined ? undefined : minutes * 60 }))}
+                onError={say}
+              />
+              {total.missing > 0 && (
+                <span>
+                  + {countSongs(total.missing)} sem duração
+                </span>
+              )}
+              <NumberSetting
+                label="Intervalo"
+                unit="segundos"
+                text={`Intervalo ${formatDuration(interval)}`}
+                value={interval}
+                min={0}
+                error="Não entendi esse intervalo. Para 30 segundos, digite 30."
+                onChange={(seconds) => seconds !== undefined && change((old) => ({ ...old, interval: seconds }))}
+                onError={say}
+              />
             </div>
-          )}
-        </main>
-        <div className="notices">
-          {!isSaved && (
-            <div className="warning">
-              <p role="alert">
-                Suas mudanças não estão sendo salvas neste aparelho. <span>Copie a setlist como texto para não perder.</span>
-              </p>
-              {copyButton}
+          </header>
+          <main ref={list} className="scroll">
+            <div ref={pull} className="pull" aria-hidden="true">
+              <span>Puxe para criar no topo</span>
+              <span>Solte para criar no topo</span>
             </div>
+            {adding === 'top' && !isEmpty && (
+              <>
+                {fields}
+                <button type="button" className="toggle" onClick={closeFields}>
+                  Fechar
+                </button>
+              </>
+            )}
+            {isEmpty ? (
+              <div className="empty">
+                <p>Sua setlist começa aqui. Digite a primeira música ou cole a lista que você já tem.</p>
+                <button type="button" className="button main" onClick={pasteFromButton}>
+                  Colar lista
+                </button>
+              </div>
+            ) : (
+              <ol className="songs" aria-label="Músicas">
+                {rows.map((row, index) => {
+                  const { id } = row.song;
+                  return (
+                    <SongRow
+                      key={id}
+                      row={row}
+                      interval={interval}
+                      endOfShow={row === firstOver ? showTime : undefined}
+                      isFirst={index === 0}
+                      isLast={index === rows.length - 1}
+                      handle={{
+                        isHeld: carried?.id === id && carried.isByKeyboard,
+                        help,
+                        onPickUp: () => carryByKey(id, 0),
+                        onStep: (by) => carryByKey(id, by),
+                        onDrop: drop,
+                        onCancel: putBack,
+                        onAskPosition: () => setPositioning(id),
+                      }}
+                      onEdit={() => edit(id)}
+                      onStep={(by) => move(id, index + by)}
+                      onDelete={() => remove(id)}
+                      form={
+                        editing.includes(id) && (
+                          <EditSong
+                            song={row.song}
+                            onSave={(song) => closeEdit(id, () => setSongs((old) => old.map((each) => (each.id === id ? { id, ...song } : each))))}
+                            onCancel={() => closeEdit(id)}
+                            onError={say}
+                          />
+                        )
+                      }
+                    />
+                  );
+                })}
+              </ol>
+            )}
+            {(adding !== 'top' || isEmpty) && (
+              <div ref={adder} data-after-songs>
+                {(adding || isEmpty) && fields}
+                {!isEmpty && (
+                  <button ref={toggle} type="button" className="toggle" aria-expanded={adding !== null} onClick={toggleFields}>
+                    {!adding && <span aria-hidden="true">+</span>}
+                    {adding ? 'Fechar' : 'Adicionar música'}
+                  </button>
+                )}
+              </div>
+            )}
+          </main>
+          <div className="notices">
+            {!isSaved && (
+              <div className="warning">
+                <p role="alert">
+                  Suas mudanças não estão sendo salvas neste aparelho. <span>Copie a setlist como texto para não perder.</span>
+                </p>
+                {copyButton}
+              </div>
+            )}
+            {deleted ? (
+              <Notice onDismiss={dismiss} action={{ name: 'Desfazer', onPress: undo }}>
+                <b>{deleted.song.name}</b> saiu da setlist.
+              </Notice>
+            ) : (
+              hint && <Notice onDismiss={dismiss}>{HINTS[hint]}</Notice>
+            )}
+          </div>
+          <div ref={bar} className="actions">
+            <button type="button" className="button" onClick={pasteFromButton}>
+              Colar lista
+            </button>
+            {copyButton}
+            <button ref={sheetButton} type="button" className="button main open-sheet" disabled={isEmpty} onClick={() => setIsSheetOpen(true)}>
+              Folha de palco
+            </button>
+          </div>
+          {isCopyRefused && <CopyDialog text={asText} onClose={closeDialog} />}
+          {pasted !== null && <PasteDialog pasted={pasted} onAdd={addList} onCancel={closeDialog} say={say} />}
+          <p id={help} hidden>
+            Enter pega a música, as setas movem, Enter solta e Esc cancela.
+          </p>
+          {moving && (
+            <MoveDialog
+              song={moving.name}
+              position={indexOf(moving.id) + 1}
+              count={songs.length}
+              onMove={(position) => closePositioning((id) => move(id, position - 1))}
+              onCancel={() => closePositioning((id) => focusSong(id, { preventScroll: true }))}
+              onError={say}
+            />
           )}
-          {deleted ? (
-            <Notice onDismiss={dismiss} action={{ name: 'Desfazer', onPress: undo }}>
-              <b>{deleted.song.name}</b> saiu da setlist.
-            </Notice>
-          ) : (
-            hint && <Notice onDismiss={dismiss}>{HINTS[hint]}</Notice>
-          )}
+          <output className="hidden-text" data-live-announcer="true">
+            {said}
+          </output>
         </div>
-        <div ref={bar} className="actions">
-          <button type="button" className="button" onClick={pasteFromButton}>
-            Colar lista
-          </button>
-          {copyButton}
-        </div>
-        {isCopyRefused && <CopyDialog text={asText} onClose={closeDialog} />}
-        {pasted !== null && <PasteDialog pasted={pasted} onAdd={addList} onCancel={closeDialog} say={say} />}
-        <p id={help} hidden>
-          Enter pega a música, as setas movem, Enter solta e Esc cancela.
-        </p>
-        {moving && (
-          <MoveDialog
-            song={moving.name}
-            position={indexOf(moving.id) + 1}
-            count={songs.length}
-            onMove={(position) => closePositioning((id) => move(id, position - 1))}
-            onCancel={() => closePositioning((id) => focusSong(id, { preventScroll: true }))}
-            onError={say}
-          />
-        )}
-        <output className="hidden-text" data-live-announcer="true">
-          {said}
-        </output>
       </div>
-    </div>
+      <StageSheet name={name} songs={inOrder} isOpen={isSheetOpen} onClose={closeSheet} />
+    </>
   );
 }

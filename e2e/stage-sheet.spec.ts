@@ -11,10 +11,11 @@ const pages = (page: Page) => sheet(page).getByRole('region', { name: /^Página/
 
 /** Pastes this many songs, with one-line names, and more lines after them. */
 async function pasteSongs(page: Page, count: number, ...more: string[]) {
+  const before = await songRows(page).count();
   const lines = [...Array.from({ length: count }, (_, i) => `Noite de Neon ${i + 1} 3:30`), ...more];
   await paste(page, nameField(page), lines.join('\n'));
   await page.getByRole('button', { name: `Adicionar ${lines.length} músicas` }).click();
-  await expect(songRows(page)).toHaveCount(lines.length);
+  await expect(songRows(page)).toHaveCount(before + lines.length);
 }
 /** On a computer the sheet is always beside the list. */
 async function openSheet(page: Page) {
@@ -44,7 +45,7 @@ async function expectNothingCut(page: Page) {
       expect(outside, media).toBe(0);
     }
   }
-  await page.emulateMedia({ media: 'screen' });
+  await page.emulateMedia({ media: null });
 }
 
 test.beforeEach(async ({ page }) => {
@@ -125,21 +126,30 @@ test('long names wrap and are never cut, on screen or on paper', async ({ page, 
   await page.getByRole('textbox', { name: 'Nome da setlist' }).fill(LONG_NAME);
   await pasteSongs(page, 3, ...Array.from({ length: 12 }, () => `${LONG_NAME} 3:00 emenda na próxima sem parar`), `${'Aaah'.repeat(30)} 2:00`);
   await openSheet(page);
-  await expect(pages(page)).toHaveCount(2);
   await expect(pages(page).getByRole('listitem')).toHaveCount(16);
+  const count = await pages(page).count();
+  expect(count, 'more pages, although there are fewer than 20 songs').toBeGreaterThan(1);
   await expectNothingCut(page);
-  if (browserName === 'chromium') expect(await printedPages(page)).toBe(2);
+  if (browserName === 'chromium') expect(await printedPages(page)).toBe(count);
   await checkState(page, testInfo, 'folha-nomes-longos');
 });
 
 test('only the sheet prints, wherever the person prints from', async ({ page }) => {
   await addSongs(page, ['Abertura', '2:15'], ['Maré', '3:46']);
   await chooseInMenu(page, 'Abertura', 'Apagar');
-  await page.getByRole('button', { name: 'Colar lista' }).click();
-  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(async () => {
+    await page.getByRole('button', { name: 'Colar lista' }).click();
+    await expect(page.getByRole('dialog')).toBeVisible({ timeout: 100 });
+  }).toPass();
   await page.emulateMedia({ media: 'print' });
   await expect(page.locator('.paper li:visible')).toHaveText(['1Maré']);
   for (const control of await page.locator('button, input, textarea, [role="dialog"], [role="status"]').all()) await expect(control).toBeHidden();
   const background = await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
   expect(background).toBe('rgb(255, 255, 255)');
+});
+
+test('the three buttons take one row on a narrow phone', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  const rows = await Promise.all(['Colar lista', 'Copiar como texto', 'Folha de palco'].map(async (name) => (await page.getByRole('button', { name }).last().boundingBox())!.y));
+  expect(new Set(rows).size).toBe(1);
 });

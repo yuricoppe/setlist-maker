@@ -88,8 +88,12 @@ Decisões:
 
 - A **Folha de palco** leva o nome da **Setlist** e, para cada **Música**, número, nome em letra grande e **Anotação** menor. Não leva durações. [dono: 2026-12-29]
 - A letra se ajusta para caber em uma página até 20 **Músicas**; acima disso, a folha ganha uma segunda página em vez de encolher mais. [dono: 2026-12-29]
+- A primeira página é a mesma com 20 ou 21 **Músicas**: a 21ª vai para outra página, com a mesma letra. Com nomes longos, que quebram, a folha pode passar de uma página antes das 20, e nada é cortado. [dono: 2026-12-29]
+- No celular, a prévia cobre a lista; "Voltar" ou Esc fecha, e o foco volta ao botão "Folha de palco". Imprimir pelo menu do navegador também imprime só a folha. [protótipo, direção Fita do tempo 2; issue #12]
 - O texto copiado pode ser colado de volta para refazer a **Setlist**. Formato: `*Nome da setlist*` na primeira linha, que a colagem não conta como **Música**, e depois uma linha por **Música**, `1. Nome 3:45 anotação`, com `--:--` quando falta a duração. [dono: 2026-12-29]
 - **Intervalo**, **Tempo do show** e data não vão no texto. [dono: 2026-12-29]
+- Nomes que a colagem leria errado, "Live 4:20" ou "Pausa:", levam na cópia espaços que não quebram, só nessas linhas, para o app saber onde o nome acaba. Se um chat trocar esses espaços por comuns, "Live 4:20" volta como "Live", 4:20. [dono: 2026-12-30]
+- O aviso de não salvo fica embaixo da lista, para não empurrar as **Músicas**. Com o teclado aberto ou letra muito grande, mostra só a primeira frase, e o botão de copiar é o da barra logo abaixo. Com a **Setlist** vazia, o texto é o mesmo e o botão de copiar fica desabilitado. [dono: 2026-12-30]
 
 Casos de borda considerados: **Setlist** vazia, mais de 20 **Músicas**, nome longo, cópia recusada pelo navegador.
 
