@@ -22,7 +22,7 @@ Textos finais [dono: 2026-12-29]:
 | Botões | "Adicionar", "Colar lista", "Folha de palco", "Copiar como texto", "Imprimir" |
 | Menu da **Música** | "Editar", "Subir", "Descer", "Mover para a posição…", "Apagar" |
 | **Música** sem duração | "sem duração" |
-| Duração inválida | "Não entendi essa duração. Tente assim: 3:45." |
+| Duração inválida | "Não entendi essa duração. Para 3:45, digite 345." |
 | Colagem sem **Músicas** | "Não achei nenhuma música. Cole uma por linha." |
 | Apagou | "*Nome* saiu da setlist." e o botão "Desfazer" |
 | Sem salvar | "Suas mudanças não estão sendo salvas neste aparelho. Copie a setlist como texto para não perder." |

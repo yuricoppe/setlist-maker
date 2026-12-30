@@ -174,5 +174,12 @@ test('text at 200% stays in one column with nothing cut', async ({ page }, testI
     expect(box!.x).toBeGreaterThanOrEqual(0);
     expect(box!.x + box!.width).toBeLessThanOrEqual(390);
   }
+  const word = await songRows(page).first().getByText('Coração de Garagem').evaluate((name) => {
+    const range = document.createRange();
+    range.setStart(name.firstChild!, 0);
+    range.setEnd(name.firstChild!, 'Coração'.length);
+    return range.getClientRects().length;
+  });
+  expect(word, 'no break inside a word').toBe(1);
   await checkState(page, testInfo, 'texto-200');
 });

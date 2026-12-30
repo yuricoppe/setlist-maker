@@ -1,6 +1,6 @@
 # Fundamentos do design system
 
-O design system vive só no código. Origem: protótipo da direção de design ([#6](https://github.com/yuricoppe/setlist-maker/issues/6)).
+O design system vive só no código: os valores ficam em `src/tokens.json`, e `pnpm tokens` gera o CSS a partir deles. Origem: protótipo da direção de design ([#6](https://github.com/yuricoppe/setlist-maker/issues/6)).
 
 ## Sensação
 

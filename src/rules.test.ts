@@ -4,6 +4,8 @@ import { formatDuration, parseDuration, schedule, totalDuration, verdict } from 
 const songs = (...durations: (number | undefined)[]) =>
   durations.map((duration, i) => ({ id: String(i), name: `Música ${i}`, duration }));
 
+const total = (seconds: number, missing = 0) => ({ seconds, missing });
+
 describe('duration typed by a person', () => {
   test.each(['3:45', '3.45', '3 45', '345', ' 3:45 '])('%j is 3 min 45 s', (text) => {
     expect(parseDuration(text)).toBe(225);
@@ -46,8 +48,6 @@ describe('total duration', () => {
 });
 
 describe('verdict', () => {
-  const total = (seconds: number, missing = 0) => ({ seconds, missing });
-
   test('there is none without a show time', () => {
     expect(verdict(total(600), undefined)).toBeNull();
   });
