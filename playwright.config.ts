@@ -1,5 +1,4 @@
-// keel template for a web project's Playwright config. The ticket that adds
-// the stack copies it and adapts the commands, the port and the projects.
+// End-to-end tests of the built app. From keel's template.
 //
 // Local:   pnpm e2e                                  builds, serves, tests
 // Staged:  E2E_BASE_URL=<deployment url> pnpm e2e    tests a deployment, no local server
@@ -25,7 +24,8 @@ export default defineConfig({
     // Screenshots of each state the tests reach: the pull request's evidence
     // when no preview image can be attached.
     screenshot: 'on',
-    trace: 'retain-on-failure',
+    // A trace records request headers, so it would keep the bypass secret.
+    trace: bypass ? 'off' : 'retain-on-failure',
     extraHTTPHeaders: bypass
       ? { 'x-vercel-protection-bypass': bypass, 'x-vercel-set-bypass-cookie': 'true' }
       : {},

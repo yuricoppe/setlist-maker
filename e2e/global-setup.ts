@@ -1,8 +1,7 @@
-// keel template. Fails fast, with the reason, when the target cannot be
+// From keel's template. Fails fast, with the reason, when the target cannot be
 // reached, instead of letting every test time out on a login or challenge page.
-import type { FullConfig } from '@playwright/test';
 
-export default async function globalSetup(config: FullConfig) {
+export default async function globalSetup() {
   const target = process.env.E2E_BASE_URL;
   if (!target) return; // local server: Playwright waits for it itself
 
@@ -23,5 +22,4 @@ export default async function globalSetup(config: FullConfig) {
     );
   }
   if (!res.ok) throw new Error(`${target} answered HTTP ${res.status}.`);
-  void config;
 }
