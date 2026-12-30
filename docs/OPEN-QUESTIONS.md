@@ -18,5 +18,5 @@ Nenhuma.
 
 - **Onde se dá a data:** no menu da **Setlist**, em Minhas setlists ("Data do show…"). Na tela de montar, ela disputaria espaço com o tempo.
 - **Ordem em Minhas setlists:** próximos shows, do mais perto ao mais longe; depois as sem data; por fim os passados, do mais recente ao mais antigo. É a ordem do protótipo. O ano só aparece a mais de meio ano de hoje.
-- **Textos novos:** "Data do show…", "Data de *Nome*", "Falta uma parte da data. Para ficar sem data, apague tudo.", "sem músicas", "*Nome* foi apagada." e "*Nome* voltou".
+- **Textos novos:** "Data do show…", "Data de *Nome*", "Falta uma parte da data. Para ficar sem data, apague tudo.", "Escreva o ano com quatro números, como 2027.", "sem músicas", "*Nome* foi apagada." e "*Nome* voltou".
 - **Gestos em Minhas setlists:** não há. Proposta: deslizar para a esquerda apaga, como na lista de **Músicas**, em um ticket próprio.

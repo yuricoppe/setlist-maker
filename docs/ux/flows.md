@@ -120,7 +120,9 @@ Decisões:
 - Cada tela tem seu endereço, e o botão voltar do navegador vai de uma à outra, inclusive da prévia da **Folha de palco** para a lista. [dono: 2026-12-30]
 - O título da página é o nome da **Setlist**, e o navegador o sugere como nome do PDF. [dono: 2026-12-30]
 - Na volta a Minhas setlists, o foco vai para a **Setlist** de onde a pessoa veio. Ao apagar, segue a regra da lista de **Músicas**. [issue #13]
-- Uma mudança que uma aba não conseguiu salvar não some quando outra aba grava. [princípio 3]
+- Cada aba grava só as **Setlists** que mudou, então duas abas em **Setlists** diferentes não se atrapalham. Uma mudança que uma aba não conseguiu salvar continua nela e é gravada depois. [princípio 3]
+- Se outra aba apaga a **Setlist** aberta, o que estava sendo digitado volta com "Restaurar", enquanto a página não for recarregada. [princípio 3]
+- Uma **Setlist** nova e ainda em branco não é dada como apagada: não há o que restaurar. [princípio 3]
 
 Casos de borda considerados: nenhuma **Setlist** depois de apagar a última, muitas **Setlists**, nomes iguais.
 
