@@ -68,6 +68,10 @@ O movimento mostra para onde cada coisa foi. [dono: 2026-12-29]
 | Arrastar | segue o dedo sem atraso; as vizinhas deslizam para abrir espaço, sem passar do ponto | 240 ms, `cubic-bezier(.2,.8,.2,1)` |
 | Cruzar o fim do **Show** | a faixa apaga, ou acende, e a linha do fim desliza junto | 250 ms |
 | Soltar | pousa no lugar, passando um pouco do ponto | 300 ms, `cubic-bezier(.3,1.35,.5,1)` |
-| Apagar, desfazer, mover pelo menu ou teclado | a lista se fecha ou abre com o mesmo deslizar | 240 ms |
+| Apagar | a **Música** sai pela esquerda, o vão fica vazio por um instante e só então as de baixo sobem para ocupá-lo [dono: 2026-12-29] | sair em 170 ms, pausa de 120 ms, subir em 240 ms |
+| Desfazer | o contrário: a lista abre o vão e a **Música** volta por onde saiu | abrir em 240 ms, voltar em 170 ms |
+| Mover pelo menu ou teclado | as faixas trocam de lugar com o mesmo deslizar | 240 ms |
+
+A animação nunca segura a ação: a **Música** já saiu da **Setlist**, o Desfazer já está na tela e o foco já mudou enquanto ela corre.
 
 Com movimento reduzido, nada desliza nem cresce: a faixa só acompanha o dedo e a ordem muda na hora.
