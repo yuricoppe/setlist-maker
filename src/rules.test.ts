@@ -80,6 +80,8 @@ describe('verdict', () => {
   });
 });
 
+const heatOf = (...durations: number[]) => schedule(songs(...durations), 30, undefined).map((row) => row.heat);
+
 describe('schedule', () => {
   test('each song starts after the ones before it and their intervals', () => {
     expect(schedule(songs(100, 200, 300), 30, undefined).map((row) => row.start)).toEqual([0, 130, 360]);
@@ -101,5 +103,12 @@ describe('schedule', () => {
     expect(heat[1]).toBeGreaterThan(0);
     expect(Math.max(...heat)).toBeLessThanOrEqual(1);
     expect(schedule(songs(undefined, undefined), 0, undefined).every((row) => row.heat === 0)).toBe(true);
+  });
+
+  test('with no show time, a new song leaves the heat of the others as it was, and a long show still fits the scale', () => {
+    expect(heatOf(210, 210, 210).slice(0, 2)).toEqual(heatOf(210, 210));
+    const long = heatOf(...Array.from({ length: 40 }, () => 210));
+    expect(long.at(-1)).toBeGreaterThan(long.at(-2)!);
+    expect(long.at(-1)).toBeLessThanOrEqual(1);
   });
 });

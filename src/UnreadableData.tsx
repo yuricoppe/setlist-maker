@@ -11,6 +11,7 @@ export function UnreadableData({ text, onStartOver }: { text: string; onStartOve
   return (
     <main className="app problem">
       <h1>Não consegui abrir suas setlists salvas.</h1>
+      <p>Elas continuam guardadas neste aparelho. Se começar do zero, serão substituídas: baixe antes.</p>
       <div className="buttons">
         <button type="button" className="button main" onClick={download}>
           Baixar os dados

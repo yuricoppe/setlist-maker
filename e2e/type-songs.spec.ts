@@ -247,3 +247,11 @@ test('text at 200% stays in one column with nothing cut', async ({ page }, testI
   });
   expect(box, 'the headline wraps with wider text spacing').toBeLessThanOrEqual(right!);
 });
+
+test('a very long song never takes more than the screen', async ({ page }) => {
+  await addSongs(page, ['Curta', '3:00'], ['Média', '9:00'], ['Jam', '99']);
+  const [short, medium, long] = await Promise.all([0, 1, 2].map(async (i) => (await songRows(page).nth(i).boundingBox())!.height));
+  expect(medium).toBeGreaterThan(short!);
+  expect(long).toBeGreaterThan(medium!);
+  expect(long).toBeLessThan(page.viewportSize()!.height / 2);
+});

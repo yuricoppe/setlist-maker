@@ -67,6 +67,7 @@ for (const [name, damage] of Object.entries(damages)) {
     expect(await stored(page)).toEqual(damaged);
     if (name !== 'cut short') return;
 
+    await expect(page.getByText('Se começar do zero, serão substituídas: baixe antes.')).toBeVisible();
     await checkState(page, testInfo, 'dados-ilegiveis');
     const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Baixar os dados' }).click()]);
     expect(await readFile(await download.path(), 'utf8')).toBe(Object.values(damaged)[0]);

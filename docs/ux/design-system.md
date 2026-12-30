@@ -10,8 +10,8 @@ O design system vive só no código: os valores ficam em `src/tokens.json`, e `p
 
 ## Regras
 
-- Densidade média: 9 ou 10 **Músicas** por tela no celular. A altura da faixa segue a duração com o **Intervalo**: 15 px por minuto, no mínimo 48 px. [dono: 2026-12-29]
-- A cor da faixa representa o tempo do **Show**. [dono: 2026-12-29]
+- Densidade média: 9 ou 10 **Músicas** por tela no celular. A altura da faixa segue a duração com o **Intervalo**: 15 px por minuto, no mínimo 48 px e no máximo a altura de 15 minutos. [dono: 2026-12-30]
+- A cor da faixa representa o tempo do **Show**. [dono: 2026-12-29] Sem **Tempo do show**, a escala vale uma hora, ou a **Duração total** quando passa disso: uma **Música** nova não muda a cor das outras. [dono: 2026-12-30]
 - No computador, a lista fica à esquerda, com largura limitada, e a **Folha de palco** à direita. [dono: 2026-12-29]
 - Fontes livres, servidas pelo próprio app, por causa do uso sem internet. [dono: 2026-12-29]
 

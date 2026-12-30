@@ -195,7 +195,7 @@ ol {
   display: flex;
   flex-wrap: wrap;
   gap: 0 var(--space-3);
-  min-height: max(var(--target-band), calc(var(--minutes) * var(--target-band-minute)));
+  min-height: max(var(--target-band), calc(min(var(--minutes), var(--target-band-minutes-max)) * var(--target-band-minute)));
   padding: var(--space-1) var(--space-4);
   transition: background-color var(--motion-fade);
 }

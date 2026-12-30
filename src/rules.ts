@@ -89,15 +89,18 @@ export function verdict(total: TotalDuration, showTime: number | undefined): Ver
   return { kind: 'left', text: `Sobram ${formatMinutes(minutesLeft)}` };
 }
 
+/** With no show time, heat spans an hour, so that a new song does not recolour the ones above it. */
+const HEAT_WITHOUT_SHOW_TIME = 60 * 60;
+
 export function schedule(songs: readonly Song[], interval: number, showTime: number | undefined): ScheduledSong[] {
-  const span = showTime ?? totalDuration(songs, interval).seconds;
+  const span = showTime ?? Math.max(HEAT_WITHOUT_SHOW_TIME, totalDuration(songs, interval).seconds);
   let start = 0;
   let startIsMinimum = false;
   let isOver = false;
   return songs.map((song) => {
     const end = start + (song.duration ?? 0);
     isOver ||= showTime !== undefined && end > showTime;
-    const row = { song, start, startIsMinimum, isOver, heat: span > 0 ? Math.min(1, start / span) : 0 };
+    const row = { song, start, startIsMinimum, isOver, heat: Math.min(1, start / span) };
     startIsMinimum ||= song.duration === undefined;
     start = end + interval;
     return row;
