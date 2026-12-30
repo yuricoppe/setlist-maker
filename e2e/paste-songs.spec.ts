@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addSongs, checkState, nameField, paste, reportVisibleArea, setShowTime, songRows, verdict } from './helpers';
+import { addSongs, checkState, chooseInMenu, nameField, paste, reportVisibleArea, setShowTime, songRows, verdict } from './helpers';
 
 const LIST = '*Sexta no bar*\n1. Abertura 2:15\n2. Noite de Neon 3:42\n\n3. Asfalto Quente 3.18 capo na 2\n4. Blink 182';
 const dialog = (page: Page) => page.getByRole('dialog', { name: 'Colar lista' });
@@ -113,4 +113,50 @@ test('a long list scrolls inside, and the buttons stay where they are', async ({
   await expect(found(page).last()).toBeInViewport();
   await reportVisibleArea(page, 420);
   await expect.poll(async () => { const box = (await cancel.boundingBox())!; return box.y + box.height; }).toBeLessThanOrEqual(420);
+});
+
+test('typing a list by hand moves nothing and shows no error between two keys', async ({ page }) => {
+  await button(page).click();
+  const box = () => text(page).boundingBox();
+  const before = await box();
+  const seen = await page.evaluateHandle(() => {
+    const messages: string[] = [];
+    new MutationObserver(() => messages.push(document.querySelector('.dialog output')!.textContent!)).observe(document.querySelector('.dialog')!, { childList: true, characterData: true, subtree: true });
+    return messages;
+  });
+  await text(page).pressSequentially('1. Mar');
+  await expect(summary(page)).toHaveText('1 música encontrada, 1 sem duração');
+  expect((await seen.jsonValue()).join()).not.toContain('Não achei');
+  expect(await box()).toEqual(before);
+  await text(page).fill('...');
+  await expect(summary(page), 'after a pause').toHaveText('Não achei nenhuma música. Cole uma por linha.');
+  expect(await box()).toEqual(before);
+});
+
+test('undoing the typing does not bring back a song deleted before', async ({ page }) => {
+  await addSongs(page, ['Intro', '1:00'], ['Maré', '3:45']);
+  await chooseInMenu(page, 'Intro', 'Apagar');
+  await expect(songRows(page)).toHaveCount(1);
+  await expect(async () => {
+    await button(page).click();
+    await expect(dialog(page)).toBeVisible({ timeout: 100 });
+  }).toPass();
+  await text(page).pressSequentially('Bis');
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(text(page)).not.toHaveValue('Bis');
+  await page.keyboard.press('ControlOrMeta+z');
+  await page.keyboard.press('Escape');
+  await expect(dialog(page)).toBeHidden();
+  await expect(songRows(page)).toHaveText([/Maré/]);
+});
+
+test('with text at 200% on a narrow phone, nothing in the dialog overlaps or is cut', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addStyleTag({ content: 'html { font-size: 200% }' });
+  await button(page).click();
+  await text(page).fill(Array.from({ length: 100 }, (_, i) => `Música ${i} 3:30`).join('\n') + '\nMaré');
+  await expect(found(page)).toHaveCount(101);
+  const count = (await summary(page).boundingBox())!;
+  expect(count.y + count.height).toBeLessThanOrEqual((await dialog(page).getByRole('list').boundingBox())!.y);
+  expect(await page.locator('.modal').evaluate((modal) => modal.scrollWidth - modal.clientWidth)).toBe(0);
 });

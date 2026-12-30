@@ -4,7 +4,7 @@ import { AddSong } from './AddSong';
 import { EditSong } from './EditSong';
 import { findSong, glide, removeSong, returnSong } from './listMotion';
 import { Notice } from './Notice';
-import { DEFAULT_NAME, formatDuration, minutesOf, moveSong, schedule, totalDuration, verdict, type Setlist, type Song } from './rules';
+import { countSongs, DEFAULT_NAME, formatDuration, minutesOf, moveSong, schedule, totalDuration, verdict, type Setlist, type Song } from './rules';
 import { MoveDialog } from './MoveDialog';
 import { NumberSetting } from './NumberSetting';
 import { PasteDialog } from './PasteDialog';
@@ -139,7 +139,7 @@ export function OpenSetlist({ setlist, onChange, isSaved }: Props) {
     adder.current?.querySelector('input')?.focus({ preventScroll: true });
     const [only] = found;
     const position = `posição ${songs.length + 1} de ${songs.length + 1}`;
-    say(found.length === 1 ? `${only!.name} adicionada, ${position}` : `${found.length} músicas adicionadas`);
+    say(found.length === 1 ? `${only!.name} adicionada, ${position}` : `${countSongs(found.length)} adicionadas`);
   };
   const toggleFields = () => {
     // The new song pushes this button under the finger.
@@ -261,7 +261,7 @@ export function OpenSetlist({ setlist, onChange, isSaved }: Props) {
     then(positioning);
   };
 
-  useUndoKey(deleted !== null, undo);
+  useUndoKey(deleted !== null && pasted === null, undo);
 
   useListGestures(list, pull, {
     onSwipeLeft: (id) => {
@@ -358,7 +358,7 @@ export function OpenSetlist({ setlist, onChange, isSaved }: Props) {
             />
             {total.missing > 0 && (
               <span>
-                + {total.missing} {total.missing === 1 ? 'música' : 'músicas'} sem duração
+                + {countSongs(total.missing)} sem duração
               </span>
             )}
             <NumberSetting

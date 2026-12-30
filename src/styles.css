@@ -716,6 +716,18 @@ textarea[aria-invalid='true'] {
   top: var(--visible-top, 0);
 }
 
+/* On touch, React Aria keeps both at opacity 0 until the phone's keyboard is ready. */
+.overlay,
+.modal {
+  transition: opacity var(--motion-fade);
+}
+
+@starting-style {
+  .overlay {
+    opacity: 0;
+  }
+}
+
 .modal {
   background: var(--color-panel);
   border-top: var(--space-1) solid var(--color-accent);
@@ -731,6 +743,12 @@ textarea[aria-invalid='true'] {
   padding: var(--space-4) var(--space-4) max(var(--space-4), env(safe-area-inset-bottom));
 }
 
+/* With large text, a long name goes to a second line. */
+.dialog .button {
+  max-width: 100%;
+  white-space: normal;
+}
+
 .dialog h2 {
   font-family: var(--font-poster);
   font-size: var(--size-title);
@@ -741,7 +759,7 @@ textarea[aria-invalid='true'] {
 
 /* Always as tall, so that nothing moves while the songs are found. */
 .modal:has(.paste) {
-  height: min(100%, 44rem);
+  height: min(100%, var(--height-dialog));
 }
 
 .dialog:has(.paste) {
@@ -758,10 +776,11 @@ textarea[aria-invalid='true'] {
   flex-direction: column;
   gap: var(--space-2);
   min-height: 0;
+  min-width: 0;
 }
 
 .paste .field {
-  flex: 2 0 6rem;
+  flex: 2 0 var(--height-pane);
   grid-template-rows: auto 1fr;
 }
 
@@ -772,6 +791,7 @@ textarea[aria-invalid='true'] {
 }
 
 .paste output {
+  flex: none;
   font-weight: var(--weight-strong);
   min-height: 1.25em;
 }
@@ -780,24 +800,19 @@ textarea[aria-invalid='true'] {
   color: var(--color-over);
 }
 
-.paste ol {
-  border-block: 1px solid var(--color-line);
-  flex: 3 1 6rem;
-  min-height: 6rem;
-  overflow: auto;
-  position: relative;
-  transition:
-    flex-grow var(--motion-fade),
-    flex-basis var(--motion-fade),
-    min-height var(--motion-fade);
+.paste .found {
+  display: flex;
+  flex: 3 0 var(--height-pane);
+  flex-direction: column;
+  gap: var(--space-2);
 }
 
-/* The text field gives up its space little by little when the first song is found. */
-@starting-style {
-  .paste ol {
-    flex: 0 1 0;
-    min-height: 0;
-  }
+.paste ol {
+  border-block: 1px solid var(--color-line);
+  flex: 1 1 0;
+  min-height: var(--height-pane);
+  overflow: auto;
+  position: relative;
 }
 
 .paste li {

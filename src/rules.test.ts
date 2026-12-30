@@ -137,7 +137,7 @@ describe('pasted list', () => {
     expect(parseSongs('Abertura 2:15\r\nMaré\rBis')).toHaveLength(3);
   });
 
-  test.each(['1. Maré', '12) Maré', '3 - Maré', '4.Maré', '- Maré', '– Maré', '• Maré', '* Maré', '\u200e1. Maré'])('%j loses its numbering or bullet', (line) => {
+  test.each(['1. Maré', '12) Maré', '3 - Maré', '4.Maré', '- Maré', '– Maré', '• Maré', '* Maré', '\u200e1. Maré', '▪️ Maré', '● Maré', '1️⃣ Maré', '1º Maré', '1) - Maré', '[ ] Maré', '✅ Maré'])('%j loses its numbering or bullet', (line) => {
     expect(read('Abertura', line)[1]).toEqual({ name: 'Maré' });
   });
 
@@ -145,7 +145,7 @@ describe('pasted list', () => {
     expect(read(line)).toEqual([{ name: line }]);
   });
 
-  test.each(['Maré - 3:45', 'Maré – 3:45', 'Maré (3:45)', 'Maré\t3:45', 'Maré: 3:45', 'Maré | 3:45'])('%j has a clean name and a duration', (line) => {
+  test.each(['Maré - 3:45', 'Maré – 3:45', 'Maré (3:45)', 'Maré\t3:45', 'Maré: 3:45', 'Maré | 3:45', 'Maré 3:45 min', 'Maré 3:45min', 'Maré 3:45.'])('%j has a clean name and a duration', (line) => {
     expect(read(line)).toEqual([{ name: 'Maré', duration: 225 }]);
   });
 
@@ -154,8 +154,17 @@ describe('pasted list', () => {
     expect(read('Abertura', '*Bis*'), 'bold further down is a song').toEqual([{ name: 'Abertura' }, { name: 'Bis' }]);
   });
 
+  test.each(['Maré 3:45, capo na 2', 'Maré 3:45 - capo na 2', 'Maré 3:45 min | capo na 2'])('%j has a clean note', (line) => {
+    expect(read(line)).toEqual([{ name: 'Maré', duration: 225, note: 'capo na 2' }]);
+  });
+
+  test('in a list all in bold, the first line is a song too', () => {
+    expect(read('*Abertura*', '*Maré*')).toEqual([{ name: 'Abertura' }, { name: 'Maré' }]);
+    expect(read('*Maré*')).toEqual([{ name: 'Maré' }]);
+  });
+
   test('lines with no letter or number are not songs', () => {
-    expect(read('---', '...', '*', '1.', '\u200b', '')).toEqual([]);
+    expect(read('---', '...', '*', '1.', '\u200b', '\u3164', '')).toEqual([]);
   });
 
   test('any text gives songs the app can keep, and soon', () => {

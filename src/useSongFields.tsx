@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type ReactNode } from 'react';
-import { formatDuration, parseDuration, spellDuration } from './rules';
+import { formatDuration, isSongList, parseDuration, spellDuration } from './rules';
 
 const NAME_ERROR = 'Digite o nome da música.';
 const DURATION_ERROR = 'Não entendi essa duração. Para 3:45, digite 345.';
@@ -74,7 +74,7 @@ export function useSongFields({ nameLabel, initial, onType, onPasteList, onError
           }}
           onPaste={(event) => {
             const text = event.clipboardData.getData('text');
-            if (!onPasteList || !/[\r\n]/.test(text.trim())) return;
+            if (!onPasteList || !isSongList(text)) return;
             event.preventDefault();
             onPasteList(text);
           }}

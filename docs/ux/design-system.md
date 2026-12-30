@@ -72,6 +72,7 @@ O movimento mostra para onde cada coisa foi. [dono: 2026-12-29]
 | Apagar | a **Música** sai pela esquerda, o vão fica vazio por um instante e só então as de baixo sobem para ocupá-lo [dono: 2026-12-29] | sair em 170 ms, pausa de 120 ms, subir em 240 ms |
 | Desfazer | o contrário: a lista abre o vão e a **Música** volta por onde saiu | abrir em 240 ms, voltar em 170 ms |
 | Abrir e fechar a edição | as **Músicas** de baixo deslizam até o lugar [dono: 2026-12-30] | 240 ms |
+| Abrir um diálogo | o véu e o diálogo aparecem aos poucos | 250 ms |
 | Mover pelo menu ou teclado | as faixas trocam de lugar com o mesmo deslizar | 240 ms |
 
 A animação nunca segura a ação: a **Música** já saiu da **Setlist**, o Desfazer já está na tela e o foco já mudou enquanto ela corre.
