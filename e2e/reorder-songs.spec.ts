@@ -301,7 +301,8 @@ test.describe('touch', () => {
     await addSongs(page, ...Array.from({ length: 20 }, (_, i): [string, string] => [`Música ${i + 1}`, '3:30']));
     await songRows(page).first().scrollIntoViewIfNeeded();
     const top = async () => (await band(page, 'Abertura').boundingBox())!.y;
-    const bottom = page.viewportSize()!.height;
+    const list = (await page.getByRole('main').boundingBox())!;
+    const bottom = list.y + list.height;
     const names = await page.locator('.song').evaluateAll((all, limit) => all.filter((each) => each.getBoundingClientRect().bottom < limit).map((each) => each.textContent), bottom - 5);
     const before = await top();
     await holdAndDrag(page, band(page, names.at(-1)!), -18, async () => {

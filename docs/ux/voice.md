@@ -41,6 +41,7 @@ Textos finais [dono: 2026-12-29]:
 | Linha do fim | "Fim dos 55 min" |
 | Puxar a lista | "Puxe para criar no topo", "Solte para criar no topo" e, no campo, "Música no topo" |
 | Dicas de gesto | "Dá para deslizar para a esquerda para apagar.", "Dá para deslizar para a direita para editar.", "Dá para segurar a faixa e arrastar.", "Dá para puxar a lista para baixo para criar uma música no topo." |
+| Teclas da alça, só no leitor de tela | "Enter pega a música, as setas movem, Enter solta e Esc cancela." [dono: 2026-12-30] |
 | Edição da **Música** | "Salvar" e "Cancelar" |
 | Campo da **Conferência** | "Uma música por linha" |
 | Fechar avisos e telas | "Dispensar", "Fechar" e "Voltar" |

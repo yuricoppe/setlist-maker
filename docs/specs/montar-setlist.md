@@ -91,7 +91,7 @@ Não há estado de carregamento: os dados são lidos do próprio aparelho. [ADR 
 **Acessibilidade:**
 
 - **Lista:** ordenada, com posição e total de cada **Música**. [dono: 2026-12-29]
-- **Alça:** botão que diz qual **Música** move. Enter pega, setas movem, Enter solta, Esc cancela. [dono: 2026-12-29]
+- **Alça:** botão que diz qual **Música** move. Enter pega, setas movem, Enter solta, Esc cancela. [dono: 2026-12-29] Ativada pelo leitor de tela sem teclado, abre "Mover para a posição…". [dono: 2026-12-30]
 - **Menu:** padrão Menu Button das WAI-ARIA Authoring Practices. [dono: 2026-12-29]
 - **Conferência e Mover para a posição:** padrão Dialog (Modal); ao fechar, o foco volta para onde estava ou para a **Música** movida. [dono: 2026-12-29]
 - **Anúncios, sem interromper:** **Música** adicionada, posição depois de mover, resultado do tempo depois de cada mudança, apagar, desfazer e copiar. [dono: 2026-12-29]

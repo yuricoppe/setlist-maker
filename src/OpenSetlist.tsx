@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useId, useRef, useState, type MouseEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { AddSong } from './AddSong';
 import { EditSong } from './EditSong';
@@ -7,6 +7,7 @@ import { Notice } from './Notice';
 import { DEFAULT_NAME, formatDuration, minutesOf, moveSong, schedule, totalDuration, verdict, type Setlist, type Song } from './rules';
 import { MoveDialog } from './MoveDialog';
 import { NumberSetting } from './NumberSetting';
+import { PasteDialog } from './PasteDialog';
 import { SongRow } from './SongRow';
 import { knowsGesture, learnGesture, newId, type Gesture } from './storage';
 import { useListGestures } from './useListGestures';
@@ -38,6 +39,8 @@ export function OpenSetlist({ setlist, onChange, isSaved }: Props) {
   const [carried, setCarried] = useState<{ id: string; to: number; isByKeyboard: boolean } | null>(null);
   /** The song whose new position is being typed. */
   const [positioning, setPositioning] = useState<string | null>(null);
+  /** The list being checked, from the text pasted elsewhere or from none. */
+  const [pasted, setPasted] = useState<string | null>(null);
   const [hint, setHint] = useState<Gesture | null>(null);
   const [draft, setDraft] = useState<Draft>({ name: '', duration: '' });
   const [said, setSaid] = useState('');
@@ -45,6 +48,8 @@ export function OpenSetlist({ setlist, onChange, isSaved }: Props) {
   const pull = useRef<HTMLDivElement>(null);
   const adder = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
+  /** What had the focus before the list was checked. */
+  const pastedFrom = useRef<HTMLElement>(null);
   const lastAdded = useRef(-Infinity);
   const lastEdited = useRef<string>(undefined);
   const total = totalDuration(songs, interval);
@@ -111,6 +116,30 @@ export function OpenSetlist({ setlist, onChange, isSaved }: Props) {
       });
     }
     say(`${song.name} adicionada, posição ${adding === 'top' ? 1 : songs.length + 1} de ${songs.length + 1}`);
+  };
+  const openPaste = (text: string, from: HTMLElement) => {
+    pastedFrom.current = from;
+    setPasted(text);
+  };
+  const pasteFromButton = (event: MouseEvent<HTMLElement>) => {
+    // The button that adds a list leaves this one under the finger.
+    if (!isSecondTap()) openPaste('', event.currentTarget);
+  };
+  const cancelPaste = () => {
+    flushSync(() => setPasted(null));
+    pastedFrom.current?.focus({ preventScroll: true });
+  };
+  const addList = (found: Omit<Song, 'id'>[]) => {
+    lastAdded.current = performance.now();
+    keepAdderInView(() => {
+      setSongs((old) => [...old, ...found.map((song) => ({ ...song, id: newId() }))]);
+      setAdding('end');
+      setPasted(null);
+    });
+    adder.current?.querySelector('input')?.focus({ preventScroll: true });
+    const [only] = found;
+    const position = `posição ${songs.length + 1} de ${songs.length + 1}`;
+    say(found.length === 1 ? `${only!.name} adicionada, ${position}` : `${found.length} músicas adicionadas`);
   };
   const toggleFields = () => {
     // The new song pushes this button under the finger.
@@ -281,6 +310,7 @@ export function OpenSetlist({ setlist, onChange, isSaved }: Props) {
       onType={setDraft}
       nameLabel={adding === 'top' ? 'Música no topo' : 'Música'}
       onAdd={add}
+      onPasteList={(text) => openPaste(text, document.activeElement as HTMLElement)}
       onError={say}
       isSecondTap={isSecondTap}
       onClose={isEmpty ? undefined : closeFields}
@@ -362,7 +392,12 @@ export function OpenSetlist({ setlist, onChange, isSaved }: Props) {
             </>
           )}
           {isEmpty ? (
-            <p className="empty">Sua setlist começa aqui. Digite a primeira música.</p>
+            <div className="empty">
+              <p>Sua setlist começa aqui. Digite a primeira música ou cole a lista que você já tem.</p>
+              <button type="button" className="button main" onClick={pasteFromButton}>
+                Colar lista
+              </button>
+            </div>
           ) : (
             <ol className="songs" aria-label="Músicas">
               {rows.map((row, index) => {
@@ -421,6 +456,12 @@ export function OpenSetlist({ setlist, onChange, isSaved }: Props) {
         ) : (
           hint && <Notice onDismiss={dismiss}>{HINTS[hint]}</Notice>
         )}
+        <div className="actions">
+          <button type="button" className="button" onClick={pasteFromButton}>
+            Colar lista
+          </button>
+        </div>
+        {pasted !== null && <PasteDialog pasted={pasted} onAdd={addList} onCancel={cancelPaste} say={say} />}
         <p id={help} hidden>
           Enter pega a música, as setas movem, Enter solta e Esc cancela.
         </p>

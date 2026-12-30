@@ -1,7 +1,7 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, type Locator, type Page, type TestInfo } from '@playwright/test';
 
-export const songRows = (page: Page) => page.getByRole('list', { name: 'Músicas' }).getByRole('listitem');
+export const songRows = (page: Page) => page.getByRole('list', { name: 'Músicas', exact: true }).getByRole('listitem');
 export const verdict = (page: Page) => page.getByRole('status', { name: 'Resultado do tempo' });
 export const nameField = (page: Page) => page.getByRole('textbox', { name: 'Música', exact: true });
 export const durationField = (page: Page) => page.getByRole('textbox', { name: 'Duração' });
@@ -83,8 +83,9 @@ export async function holdAndDrag(page: Page, from: Locator, y: number, beforeLi
 
 /** Pastes a text with the real keys, copied from a field that is gone afterwards. */
 export async function paste(page: Page, into: Locator, text: string) {
-  await page.evaluate((value) => {
-    const source = document.body.appendChild(document.createElement('textarea'));
+  await into.evaluate((field, value) => {
+    // An open dialog keeps the focus to itself.
+    const source = (field.closest('[role="dialog"]') ?? document.body).appendChild(document.createElement('textarea'));
     source.id = 'clipboard-source';
     source.value = value;
     source.select();

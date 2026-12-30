@@ -56,7 +56,7 @@ Sem **Tempo do show**, a escala vai do começo ao fim da própria **Setlist**.
 - Espaço: 4, 8, 12 e 16 px; margem lateral de 16 px.
 - Alvos de 44 px; botão de adicionar com 56 px.
 - Raio de 4 px em controles; nenhum em faixas, que se encostam.
-- Sombra só na faixa no ar, para ela parecer solta da lista; véu preto translúcido atrás de um diálogo. [protótipo, direção Fita do tempo 2]
+- Sombra só na faixa no ar, para ela parecer solta da lista, e um contorno fino quando ela passa do fim do **Show**, onde a sombra não aparece [dono: 2026-12-30]; véu preto translúcido atrás de um diálogo. [protótipo, direção Fita do tempo 2]
 
 ## Movimento
 

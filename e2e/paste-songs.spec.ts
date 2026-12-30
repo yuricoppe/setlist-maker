@@ -20,9 +20,10 @@ test('a list pasted into the name field is checked, and then goes after the song
   await setShowTime(page, '20');
   await paste(page, nameField(page), LIST);
   await expect(summary(page)).toHaveText('4 músicas encontradas, 1 sem duração');
-  await expect(dialog(page), 'read out as the dialog opens').toHaveAccessibleDescription('4 músicas encontradas, 1 sem duração');
+  await expect(announced(page, '4 músicas encontradas, 1 sem duração'), 'on the dialog, and read out as it opens').toHaveCount(2);
   await expect(found(page)).toHaveText([/Abertura.*2:15/, /Noite de Neon.*3:42/, /Asfalto Quente.*capo na 2.*3:18/, /Blink 182.*sem duração/]);
-  await expect(songRows(page), 'nothing enters before it is checked').toHaveCount(0);
+  await expect(page.locator('main'), 'out of reach while the list is checked').toHaveJSProperty('inert', true);
+  await expect(page.locator('[data-song]'), 'nothing enters before it is checked').toHaveCount(1);
   await checkState(page, testInfo, 'conferencia-sem-duracao');
 
   await dialog(page).getByRole('button', { name: 'Adicionar 4 músicas' }).click();
@@ -70,11 +71,16 @@ test('cancelling leaves the setlist as it was, and the focus where it was', asyn
   await addSongs(page, ['Intro', '1:00']);
   await nameField(page).fill('Cor');
   await paste(page, nameField(page), LIST);
+  await expect(dialog(page), 'so that a phone shows what was found, not its keyboard').toBeFocused();
   await page.keyboard.press('Escape');
   await expect(dialog(page)).toBeHidden();
   await expect(nameField(page)).toBeFocused();
   await expect(nameField(page)).toHaveValue('Cor');
-  await button(page).click();
+  // Just after a song is added, a tap may be the second of a double tap.
+  await expect(async () => {
+    await button(page).click();
+    await expect(dialog(page)).toBeVisible({ timeout: 100 });
+  }).toPass();
   await text(page).fill(LIST);
   await dialog(page).getByRole('button', { name: 'Cancelar' }).click();
   await expect(button(page)).toBeFocused();

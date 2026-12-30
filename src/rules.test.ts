@@ -125,9 +125,9 @@ describe('order', () => {
   });
 });
 
-describe('pasted list', () => {
-  const read = (...lines: string[]) => parseSongs(lines.join('\n'));
+const read = (...lines: string[]) => parseSongs(lines.join('\n'));
 
+describe('pasted list', () => {
   test('one song a line, with its duration and what comes after it as the note', () => {
     expect(read('Abertura 2:15', '', '  Asfalto Quente 3.18 capo na 2 ', 'Maré')).toEqual([
       { name: 'Abertura', duration: 135 },
