@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { formatDuration, moveSong, parseDuration, parseSongs, setlistText, parseWholeNumber, schedule, totalDuration, verdict } from './rules';
+import { formatDuration, moveSong, parseDuration, parseSetlistName, parseSongs, setlistText, parseWholeNumber, schedule, totalDuration, verdict } from './rules';
 
 const songs = (...durations: (number | undefined)[]) =>
   durations.map((duration, i) => ({ id: String(i), name: `Música ${i}`, duration }));
@@ -162,6 +162,14 @@ describe('pasted list', () => {
     expect(read(line)).toEqual([{ name: 'Maré', duration: 225 }]);
   });
 
+  test.each(['15:00 Montagem', '20:00 Passagem de som', '1. 21.30 - Show'])('%j starts with an hour of the day, not a duration', (line) => {
+    expect(read(line)).toEqual([{ name: line.replace('1. ', '') }]);
+  });
+
+  test('the longest duration before a name ends where the hours start', () => {
+    expect(read('14:59 Jam')).toEqual([{ name: 'Jam', duration: 899 }]);
+  });
+
   test('what a chat puts before a message does not stay in the name', () => {
     expect(read('[20:31, 30/12/2026] Ana: *Sexta*', '1. Maré 3:45')).toEqual([{ name: 'Maré', duration: 225 }]);
     expect(read('> 1. Maré 3:45', '> 2. Bis')).toEqual([{ name: 'Maré', duration: 225 }, { name: 'Bis' }]);
@@ -216,12 +224,17 @@ describe('the setlist as text', () => {
     expect(parseSongs(`\n${setlistText({ name: 'Sexta', songs: list }).replaceAll('\n', ' \r\n')}\n`)).toEqual(list);
   });
 
+  test.each(['*Maré*\n*Bis*', 'Sexta\nMaré', '*Bis*', '', '** **\nMaré'])('%j has no setlist name', (text) => {
+    expect(parseSetlistName(text)).toBeUndefined();
+  });
+
   test.each(['Live 4:20', '4:20', 'A 1:00 2:00', 'Só --:--', 'Trem das 11.00', '7. Seconds', '99 Luftballons', '- Traço -', 'Pausa:', 'Solo -', '20:00 Passagem', '★', '?', '*Bis*', '3:45 Maré', '👩‍🎤'])('the song %j survives the trip', (name) => {
     const odd = [{ name, duration: 180 }, { name }, { name, duration: 200, note: '- solo em 2:10' }, { name, note: '3:00 x' }];
     expect(roundTrip(odd)).toEqual(odd);
     const [title, ...lines] = setlistText({ name: 'Sexta', songs: odd }).split('\n');
     expect(title).toBe('*Sexta*');
     expect(parseSongs(lines.toReversed().join('\n')), 'also with lines moved and the name taken out').toEqual(odd.toReversed());
+    expect(parseSetlistName(setlistText({ name: 'Sexta', songs: odd }))).toBe('Sexta');
     expect(roundTrip(odd, '*'), 'whatever the name of the setlist').toEqual(odd);
   });
 });

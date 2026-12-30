@@ -33,6 +33,7 @@ test('a list pasted into the name field is checked, and then goes after the song
   await expect(verdict(page)).toHaveText(/Sobram até/);
   await expect(nameField(page)).toBeFocused();
   await expect(nameField(page)).toHaveValue('');
+  await expect(page.getByRole('textbox', { name: 'Nome da setlist' }), 'the setlist already had songs').toHaveValue('Setlist sem nome');
   await page.reload();
   await expect(songRows(page)).toHaveCount(5);
 });
@@ -159,4 +160,13 @@ test('with text at 200% on a narrow phone, nothing in the dialog overlaps or is 
   const count = (await summary(page).boundingBox())!;
   expect(count.y + count.height).toBeLessThanOrEqual((await dialog(page).getByRole('list').boundingBox())!.y);
   expect(await page.locator('.modal').evaluate((modal) => modal.scrollWidth - modal.clientWidth)).toBe(0);
+});
+
+test('a pasted list does not change the name that the person gave to the setlist', async ({ page }) => {
+  const setlistName = page.getByRole('textbox', { name: 'Nome da setlist' });
+  await setlistName.fill('Sábado');
+  await paste(page, nameField(page), LIST);
+  await dialog(page).getByRole('button', { name: 'Adicionar 4 músicas' }).click();
+  await expect(songRows(page)).toHaveCount(4);
+  await expect(setlistName).toHaveValue('Sábado');
 });
