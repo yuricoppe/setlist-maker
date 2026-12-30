@@ -10,7 +10,7 @@ Estados: Vazia, Editando, Conferindo, Desfazer disponível, Sem salvar, Dados il
 | (volta ao app) | abre o app | Editando | a última **Setlist** aberta |
 | Vazia, Editando | digita uma **Música** | Editando | a **Música** na lista, o tempo atualizado e o campo pronto para a próxima |
 | Vazia, Editando | cola uma lista | Conferindo | as **Músicas** encontradas e quantas estão sem duração |
-| Conferindo | confirma | Editando | as novas **Músicas** depois das que já existiam |
+| Conferindo | confirma | Editando | as novas **Músicas** depois das que já existiam, ou no topo se a lista foi colada em "Música no topo" [dono: 2026-12-30] |
 | Conferindo | cancela | Vazia ou Editando | a **Setlist** como estava |
 | Editando | digita uma duração que não dá para entender | Editando | erro no campo, com o texto digitado preservado |
 | Editando | apaga uma **Música** ou a **Setlist** | Desfazer disponível | o item sai, com a opção de desfazer |
@@ -26,6 +26,11 @@ Estados: Vazia, Editando, Conferindo, Desfazer disponível, Sem salvar, Dados il
 
 Decisões:
 
+- Um toque fora da **Conferência** não a fecha, para não perder o texto: só "Cancelar" e Esc fecham. [dono: 2026-12-30]
+- Com a lista já colada no campo de nome, o texto da **Conferência** não recebe o foco, para o teclado do celular não cobrir o que foi encontrado. [dono: 2026-12-30]
+- Na lista colada, a duração também vale entre parênteses, "Maré (3:45)", depois de um traço, "Maré - 3:45", e antes do nome, "3:45 Maré". [dono: 2026-12-30]
+- A primeira linha em negrito só é o nome da **Setlist** quando a segunda não está em negrito. [dono: 2026-12-30]
+- O erro da **Conferência** só aparece depois de colar, de sair do campo ou de uma pausa de 1,2 s. [dono: 2026-12-30]
 - Uma **Música** entra digitada ou em uma lista colada, uma por linha. [dono: 2026-12-29]
 - Na lista colada, numeração e marcadores saem sozinhos. Só `3:45` e `3.45` viram duração; números soltos ficam no nome ("Blink 182"), e a pessoa corrige na conferência. O que vem depois da duração é **Anotação**. [dono: 2026-12-29]
 - Uma **Música** pode entrar sem duração. A **Duração total** então se mostra incompleta e nunca conta a falta como zero em silêncio. [dono: 2026-12-29]

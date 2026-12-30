@@ -14,18 +14,14 @@ Nenhuma.
 
 ## Em aberto
 
-Feito no app à espera do dono (#10):
+Feito no app à espera do dono (#11):
 
-- **Anúncio ao confirmar a Conferência:** "15 músicas adicionadas". Com uma só, vale o anúncio de sempre, com o nome e a posição.
-- **Toque fora da Conferência** não fecha, para não perder o texto. "Cancelar" e Esc fecham.
-- **Lista já colada no campo de nome:** o texto da **Conferência** não recebe o foco, para o teclado do celular não cobrir o que foi encontrado.
-- **Formatos a mais na lista colada:** a duração também vale entre parênteses, "Maré (3:45)", e o traço, os dois-pontos ou a barra antes dela saem do nome, "Maré - 3:45".
-- **Texto todo em negrito:** a primeira linha em negrito só é o nome da **Setlist** quando a segunda não está em negrito. Assim, uma lista toda em negrito não perde a primeira **Música**.
-- **Erro na Conferência** só aparece depois de colar, de sair do campo ou de uma pausa de 1,2 s: quem digita "1." ainda não errou.
-- **Abrir um diálogo** ganhou uma entrada suave de 250 ms; antes aparecia de uma vez.
+- **Nomes que a colagem leria errado**, "Live 4:20" ou "Pausa:": na cópia, só nessas linhas, os espaços até a duração são espaços que não quebram. Parecem iguais, e é o que deixa o app saber onde o nome acaba. Se um chat trocar esses espaços por comuns, "Live 4:20" volta como "Live", 4:20.
+- **Lugar do aviso de não salvo:** embaixo da lista, como no protótipo, e não mais no topo. Assim ele não empurra as **Músicas**. Com o teclado aberto ou letra muito grande, ele fica só com a primeira frase, e o botão de copiar é o da barra logo abaixo.
+- **Aviso de não salvo com a Setlist vazia:** o texto continua igual, e o botão de copiar fica desabilitado.
 
-Sem resposta, à espera do dono (#10):
+Sem resposta, à espera do dono (#11):
 
-- **Duração antes do nome**, "3:45 Maré": hoje a linha inteira vira nome, com "sem duração".
-- **Colar em "Música no topo":** a lista entra no fim, como diz a spec, e não no topo.
-- **Desfazer uma lista adicionada:** hoje só apagando uma a uma.
+- **Nome da Setlist ao colar de volta:** a colagem ignora a linha do nome, como diz a spec. Numa **Setlist** vazia e sem nome, ela poderia usar esse nome.
+- **Horário colado antes do nome**, "20:00 Passagem de som": hoje vira uma **Música** de 20 minutos, como "3:45 Maré" vira uma de 3:45.
+- **Texto da cópia recusada:** "Selecione o texto abaixo." aparece com o texto já selecionado. Proposta: "O navegador não deixou copiar. O texto já está selecionado: é só copiar."

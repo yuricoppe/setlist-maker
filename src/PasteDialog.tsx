@@ -36,7 +36,7 @@ export function PasteDialog({ pasted, onAdd, onCancel, say }: Props) {
   return (
     <ModalDialog title="Colar lista" isDismissable={false} onCancel={onCancel}>
       <form
-        className="paste"
+        className="text-list"
         noValidate
         onSubmit={(event) => {
           event.preventDefault();

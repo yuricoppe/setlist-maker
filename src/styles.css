@@ -195,7 +195,15 @@ ol {
 .warning {
   background: var(--color-warning);
   color: var(--color-on-warning);
+  display: grid;
+  flex: none;
+  gap: var(--space-2);
+  justify-items: start;
   padding: var(--space-2) var(--space-4);
+}
+
+.warning .button {
+  color: var(--color-text);
 }
 
 .band {
@@ -466,6 +474,21 @@ ol {
   flex: 1;
   min-width: 0;
   overflow-wrap: break-word;
+}
+
+/* The two texts share one cell. */
+.copy {
+  display: inline-grid;
+  place-items: center;
+}
+
+.copy > span {
+  grid-area: 1 / 1;
+}
+
+.copy[data-copied] > :first-child,
+.copy:not([data-copied]) > :last-child {
+  visibility: hidden;
 }
 
 /* Under the list, close to the thumb. */
@@ -758,20 +781,20 @@ textarea[aria-invalid='true'] {
 }
 
 /* Always as tall, so that nothing moves while the songs are found. */
-.modal:has(.paste) {
+.modal:has(.text-list) {
   height: min(100%, var(--height-dialog));
 }
 
-.dialog:has(.paste) {
+.dialog:has(.text-list) {
   grid-template-rows: auto 1fr;
   min-height: 100%;
 }
 
-.modal:has(.paste) [role='dialog'] {
+.modal:has(.text-list) [role='dialog'] {
   height: 100%;
 }
 
-.paste {
+.text-list {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -779,35 +802,35 @@ textarea[aria-invalid='true'] {
   min-width: 0;
 }
 
-.paste .field {
+.text-list .field {
   flex: 2 0 var(--height-pane);
   grid-template-rows: auto 1fr;
 }
 
-.paste textarea {
+.text-list textarea {
   height: 100%;
   padding-block: var(--space-2);
   resize: none;
 }
 
-.paste output {
+.text-list output {
   flex: none;
   font-weight: var(--weight-strong);
   min-height: 1.25em;
 }
 
-.paste .error {
+.text-list .error {
   color: var(--color-over);
 }
 
-.paste .found {
+.text-list .found {
   display: flex;
   flex: 3 0 var(--height-pane);
   flex-direction: column;
   gap: var(--space-2);
 }
 
-.paste ol {
+.text-list ol {
   border-block: 1px solid var(--color-line);
   flex: 1 1 0;
   min-height: var(--height-pane);
@@ -815,7 +838,7 @@ textarea[aria-invalid='true'] {
   position: relative;
 }
 
-.paste li {
+.text-list li {
   align-items: baseline;
   display: flex;
   gap: var(--space-3);
@@ -823,7 +846,7 @@ textarea[aria-invalid='true'] {
   padding: var(--space-2) var(--space-1);
 }
 
-.paste li > :first-child {
+.text-list li > :first-child {
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -840,6 +863,18 @@ textarea[aria-invalid='true'] {
   color: var(--color-stage);
   font-size: var(--size-start);
   padding: var(--space-1) var(--space-2);
+}
+
+/* With a keyboard open or large text, the warning leaves the copying to the button right under it. */
+@container (max-height: 36rem) {
+  .warning > .button {
+    display: none;
+  }
+
+  .warning span {
+    clip-path: inset(50%);
+    position: absolute;
+  }
 }
 
 /* A phone on its side, a keyboard open or very large text: everything scrolls and a smaller verdict stays on top. */
@@ -879,8 +914,15 @@ textarea[aria-invalid='true'] {
     overflow: visible;
   }
 
-  .notice {
+  .layout:has(.notices > *) {
+    scroll-padding-bottom: 40cqh;
+  }
+
+  /* Never most of the screen: what does not fit scrolls inside. */
+  .notices {
     bottom: 0;
+    max-height: 40cqh;
+    overflow-y: auto;
     position: sticky;
     z-index: 1;
   }

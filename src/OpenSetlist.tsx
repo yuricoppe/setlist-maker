@@ -1,10 +1,12 @@
-import { useId, useRef, useState, type MouseEvent } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { AddSong } from './AddSong';
+import { CopyButton } from './CopyButton';
+import { CopyDialog } from './CopyDialog';
 import { EditSong } from './EditSong';
 import { findSong, glide, removeSong, returnSong } from './listMotion';
 import { Notice } from './Notice';
-import { countSongs, DEFAULT_NAME, formatDuration, minutesOf, moveSong, schedule, totalDuration, verdict, type Setlist, type Song } from './rules';
+import { countSongs, DEFAULT_NAME, formatDuration, minutesOf, moveSong, schedule, setlistText, totalDuration, verdict, type Setlist, type Song } from './rules';
 import { MoveDialog } from './MoveDialog';
 import { NumberSetting } from './NumberSetting';
 import { PasteDialog } from './PasteDialog';
@@ -48,8 +50,11 @@ export function OpenSetlist({ setlist, onChange, isSaved }: Props) {
   const pull = useRef<HTMLDivElement>(null);
   const adder = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
-  /** What had the focus before the list was checked. */
-  const pastedFrom = useRef<HTMLElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
+  /** Whether the browser refused to copy, and the text is there to copy by hand. */
+  const [isCopyRefused, setIsCopyRefused] = useState(false);
+  /** What had the focus before the dialog to paste or to copy opened. */
+  const openedFrom = useRef<HTMLElement>(null);
   const lastAdded = useRef(-Infinity);
   const lastEdited = useRef<string>(undefined);
   const total = totalDuration(songs, interval);
@@ -118,28 +123,45 @@ export function OpenSetlist({ setlist, onChange, isSaved }: Props) {
     say(`${song.name} adicionada, posição ${adding === 'top' ? 1 : songs.length + 1} de ${songs.length + 1}`);
   };
   const openPaste = (text: string, from: HTMLElement) => {
-    pastedFrom.current = from;
+    openedFrom.current = from;
     setPasted(text);
   };
   const pasteFromButton = (event: MouseEvent<HTMLElement>) => {
     // The button that adds a list leaves this one under the finger.
     if (!isSecondTap()) openPaste('', event.currentTarget);
   };
-  const cancelPaste = () => {
-    flushSync(() => setPasted(null));
-    pastedFrom.current?.focus({ preventScroll: true });
+  const closeDialog = () => {
+    flushSync(() => {
+      setPasted(null);
+      setIsCopyRefused(false);
+    });
+    // The button in the warning leaves as soon as saving works again.
+    const from = openedFrom.current?.isConnected ? openedFrom.current : bar.current?.querySelector('button');
+    from?.focus({ preventScroll: true });
   };
   const addList = (found: Omit<Song, 'id'>[]) => {
     lastAdded.current = performance.now();
-    keepAdderInView(() => {
-      setSongs((old) => [...old, ...found.map((song) => ({ ...song, id: newId() }))]);
-      setAdding('end');
-      setPasted(null);
-    });
-    adder.current?.querySelector('input')?.focus({ preventScroll: true });
+    const added = found.map((song) => ({ ...song, id: newId() }));
+    // The bar also opens the dialog while the field at the top is open: only a list pasted in that field goes to the top.
+    const isAtTop = adding === 'top' && openedFrom.current instanceof HTMLInputElement;
+    if (isAtTop) {
+      flushSync(() => {
+        setSongs((old) => [...added, ...old]);
+        setAdding(null);
+        setPasted(null);
+      });
+      focusSong(added[0]?.id);
+    } else {
+      keepAdderInView(() => {
+        setSongs((old) => [...old, ...added]);
+        setAdding('end');
+        setPasted(null);
+      });
+      adder.current?.querySelector('input')?.focus({ preventScroll: true });
+    }
     const [only] = found;
-    const position = `posição ${songs.length + 1} de ${songs.length + 1}`;
-    say(found.length === 1 ? `${only!.name} adicionada, ${position}` : `${countSongs(found.length)} adicionadas`);
+    const position = `posição ${isAtTop ? 1 : songs.length + 1} de ${songs.length + 1}`;
+    say(found.length === 1 ? `${only!.name} adicionada, ${position}` : `${countSongs(found.length)} adicionadas${isAtTop ? ' no topo' : ''}`);
   };
   const toggleFields = () => {
     // The new song pushes this button under the finger.
@@ -261,7 +283,12 @@ export function OpenSetlist({ setlist, onChange, isSaved }: Props) {
     then(positioning);
   };
 
-  useUndoKey(deleted !== null && pasted === null, undo);
+  // The warning takes its height from the end of the list, where the person may be typing.
+  useLayoutEffect(() => {
+    if (!isSaved && adder.current?.contains(document.activeElement)) adder.current.scrollIntoView({ block: 'end' });
+  }, [isSaved, adder]);
+
+  useUndoKey(deleted !== null && pasted === null && !isCopyRefused, undo);
 
   useListGestures(list, pull, {
     onSwipeLeft: (id) => {
@@ -303,6 +330,21 @@ export function OpenSetlist({ setlist, onChange, isSaved }: Props) {
         },
   });
 
+  /** In the order on screen, also while a song is held. */
+  const asText = setlistText({ name, songs: rows.map((row) => row.song) });
+  const copyButton = (
+    <CopyButton
+      text={asText}
+      isDisabled={isEmpty}
+      onCopied={() => say('Setlist copiada')}
+      onRefused={(button) => {
+        // The answer may come late, with another dialog open: that one stays.
+        if (document.querySelector('.modal')) return;
+        openedFrom.current = button;
+        setIsCopyRefused(true);
+      }}
+    />
+  );
   const fields = (
     <AddSong
       key={adding === 'top' ? 'top' : 'end'}
@@ -373,11 +415,6 @@ export function OpenSetlist({ setlist, onChange, isSaved }: Props) {
             />
           </div>
         </header>
-        {!isSaved && (
-          <p role="alert" className="warning">
-            Suas mudanças não estão sendo salvas neste aparelho.
-          </p>
-        )}
         <main ref={list} className="scroll">
           <div ref={pull} className="pull" aria-hidden="true">
             <span>Puxe para criar no topo</span>
@@ -449,19 +486,31 @@ export function OpenSetlist({ setlist, onChange, isSaved }: Props) {
             </div>
           )}
         </main>
-        {deleted ? (
-          <Notice onDismiss={dismiss} action={{ name: 'Desfazer', onPress: undo }}>
-            <b>{deleted.song.name}</b> saiu da setlist.
-          </Notice>
-        ) : (
-          hint && <Notice onDismiss={dismiss}>{HINTS[hint]}</Notice>
-        )}
-        <div className="actions">
+        <div className="notices">
+          {!isSaved && (
+            <div className="warning">
+              <p role="alert">
+                Suas mudanças não estão sendo salvas neste aparelho. <span>Copie a setlist como texto para não perder.</span>
+              </p>
+              {copyButton}
+            </div>
+          )}
+          {deleted ? (
+            <Notice onDismiss={dismiss} action={{ name: 'Desfazer', onPress: undo }}>
+              <b>{deleted.song.name}</b> saiu da setlist.
+            </Notice>
+          ) : (
+            hint && <Notice onDismiss={dismiss}>{HINTS[hint]}</Notice>
+          )}
+        </div>
+        <div ref={bar} className="actions">
           <button type="button" className="button" onClick={pasteFromButton}>
             Colar lista
           </button>
+          {copyButton}
         </div>
-        {pasted !== null && <PasteDialog pasted={pasted} onAdd={addList} onCancel={cancelPaste} say={say} />}
+        {isCopyRefused && <CopyDialog text={asText} onClose={closeDialog} />}
+        {pasted !== null && <PasteDialog pasted={pasted} onAdd={addList} onCancel={closeDialog} say={say} />}
         <p id={help} hidden>
           Enter pega a música, as setas movem, Enter solta e Esc cancela.
         </p>
