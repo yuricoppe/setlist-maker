@@ -5,6 +5,7 @@ const ARRIVE = { duration: 170, easing: 'cubic-bezier(.2,.8,.2,1)' };
 const PAUSE = 120;
 const GLIDE = { duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards', id: 'glide' } as const;
 const LAND = { duration: 300, easing: 'cubic-bezier(.3,1.35,.5,1)' };
+const FADE = { duration: 250, id: 'fade' };
 const OUT = 'translateX(-100%)';
 
 export const isReduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -20,14 +21,45 @@ function linesOf(list: HTMLElement) {
   return lines;
 }
 
+/** Off screen nothing needs to move, and a list can be long. */
+const isOnScreen = (top: number, height: number) => top + height > 0 && top < window.innerHeight;
+
+/** The colours each band on screen is seen in, by song. */
+function coloursOf(list: HTMLElement) {
+  const bands = [...list.querySelectorAll<HTMLElement>('[data-song] .band')].filter((band) => {
+    const { top, height } = band.getBoundingClientRect();
+    return isOnScreen(top, height);
+  });
+  return new Map(
+    bands.map((band) => {
+      const { backgroundColor, color } = getComputedStyle(band);
+      return [band.closest<HTMLElement>('[data-song]')!.dataset.song!, { band, seen: { backgroundColor, color } }];
+    }),
+  );
+}
+
+/** An element that changes places loses its CSS transitions, so its new colour would come at once. */
+function fade(list: HTMLElement, before: ReturnType<typeof coloursOf>) {
+  const moves = [...coloursOf(list)].map(([id, { band, seen }]) => ({ band, now: seen, seen: before.get(id)?.seen }));
+  for (const { band, now, seen } of moves) {
+    if (seen && (seen.backgroundColor !== now.backgroundColor || seen.color !== now.color)) band.animate([seen, {}], FADE);
+  }
+}
+
 /** Applies a change, and lets every line travel from where it was seen to where it is now. */
 export function glide(list: HTMLElement, change: () => void, delay = 0) {
   if (isReduced()) return change();
   const before = new Map([...linesOf(list)].map(([name, line]) => [name, topOf(line)]));
+  const colours = coloursOf(list);
   change();
+  for (const animation of list.getAnimations({ subtree: true })) if (animation.id === GLIDE.id || animation.id === FADE.id) animation.cancel();
+  fade(list, colours);
   const after = linesOf(list);
-  for (const line of after.values()) for (const animation of line.getAnimations()) if (animation.id === GLIDE.id) animation.cancel();
-  const moves = [...after].map(([name, line]) => ({ line, distance: (before.get(name) ?? topOf(line)) - topOf(line) }));
+  const moves = [...after].flatMap(([name, line]) => {
+    const { top, height } = line.getBoundingClientRect();
+    const from = before.get(name) ?? top;
+    return isOnScreen(top, height) || isOnScreen(from, height) ? [{ line, distance: from - top }] : [];
+  });
   for (const { line, distance } of moves) {
     if (distance !== 0) line.animate([{ transform: `translateY(${distance}px)` }, { transform: 'none' }], { ...GLIDE, delay });
   }

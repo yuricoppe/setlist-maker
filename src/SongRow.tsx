@@ -31,7 +31,7 @@ export function SongRow({ row, interval, endOfShow, form, isFirst, isLast, handl
           {form}
         </div>
       ) : (
-        <div key="song" className="swipe">
+        <div key="song" className="swipe" data-held={handle.isHeld || undefined}>
           <div className={className} style={style}>
             <div className="details">
               <span className="start">

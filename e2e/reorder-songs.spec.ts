@@ -134,6 +134,44 @@ test('a carried song stays on screen in a list longer than it', async ({ page })
   await expect(announced(page, 'Abertura, posição 16 de 23')).toBeAttached();
   await expect(songRows(page).nth(15)).toBeInViewport({ ratio: 1 });
   await expect(handle(page, 'Abertura')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await handle(page, 'Música 18').focus();
+  await page.keyboard.press('Enter');
+  for (let press = 0; press < 18; press++) await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Escape');
+  await expect(songRows(page).nth(20)).toHaveText(/Música 18/);
+  await expect(songRows(page).nth(20)).toBeInViewport({ ratio: 1 });
+});
+
+test('undoing a deletion keeps the place a held song was carried to', async ({ page }) => {
+  await chooseInMenu(page, 'Maré', 'Apagar');
+  await handle(page, 'Bis').focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ControlOrMeta+z');
+  await expectOrder(page, 'Bis', 'Maré', 'Abertura');
+});
+
+test('a song that crosses the end of the show fades to its new colour', async ({ page }) => {
+  await setShowTime(page, '8');
+  await expect(page.getByText('Fim dos 8 min')).toBeVisible();
+  /** Red, green and blue as painted: halfway through a change, the style is written in another colour space. */
+  const colour = () =>
+    page.evaluate(() => {
+      const paint = document.createElement('canvas').getContext('2d')!;
+      paint.fillStyle = getComputedStyle([...document.querySelectorAll('.band')].find((each) => each.textContent.includes('Maré'))!).backgroundColor;
+      paint.fillRect(0, 0, 1, 1);
+      return Array.from(paint.getImageData(0, 0, 1, 1).data).slice(0, 3);
+    });
+  const before = await colour();
+  await menuButton(page, 'Maré').click();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await setAnimationSpeed(page, 0.01);
+  await page.getByRole('menuitem', { name: 'Descer' }).click();
+  await expectOrder(page, 'Abertura', 'Bis', 'Maré');
+  for (const [i, channel] of (await colour()).entries()) expect(Math.abs(channel - before[i]!)).toBeLessThan(20);
+  await setAnimationSpeed(page, 10);
+  await expect.poll(colour).toEqual([0, 0, 0]);
 });
 
 test('songs that change places slide', async ({ page }) => {
@@ -190,6 +228,31 @@ test.describe('mouse', () => {
     await page.mouse.up();
     await expectOrder(page, 'Abertura', 'Maré', 'Bis');
     await expect(page.getByRole('form', { name: 'Editar Bis' })).toBeHidden();
+
+    await handle(page, 'Bis').hover();
+    await page.mouse.down();
+    await page.mouse.move(target.x, target.y + 5, { steps: 5 });
+    await page.keyboard.press('Escape');
+    // Longer than a timer that only waits for the click of the same moment.
+    await page.waitForTimeout(100);
+    await page.mouse.up();
+    await expect(page.getByRole('form', { name: 'Editar Bis' })).toBeHidden();
+  });
+
+  test('a song held with the keyboard keeps its place when the mouse takes another', async ({ page }) => {
+    await handle(page, 'Abertura').focus();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('ArrowDown');
+    await expectOrder(page, 'Maré', 'Abertura', 'Bis');
+    const target = (await band(page, 'Maré').boundingBox())!;
+    await band(page, 'Bis').hover();
+    await handle(page, 'Bis').hover();
+    await page.mouse.down();
+    await page.mouse.move(target.x, target.y - 10, { steps: 5 });
+    await expectOrder(page, 'Bis', 'Maré', 'Abertura');
+    await page.mouse.up();
+    await page.reload();
+    await expectOrder(page, 'Bis', 'Maré', 'Abertura');
   });
 });
 
@@ -232,6 +295,27 @@ test.describe('touch', () => {
       await expect(band(page, 'Abertura')).toBeInViewport();
     });
     await expect(announced(page, 'Abertura, posição 23 de 23')).toBeAttached();
+  });
+
+  test('a song held near an edge and moved away from it does not scroll the list', async ({ page }) => {
+    await addSongs(page, ...Array.from({ length: 20 }, (_, i): [string, string] => [`Música ${i + 1}`, '3:30']));
+    await songRows(page).first().scrollIntoViewIfNeeded();
+    const top = async () => (await band(page, 'Abertura').boundingBox())!.y;
+    const bottom = page.viewportSize()!.height;
+    const names = await page.locator('.song').evaluateAll((all, limit) => all.filter((each) => each.getBoundingClientRect().bottom < limit).map((each) => each.textContent), bottom - 5);
+    const before = await top();
+    await holdAndDrag(page, band(page, names.at(-1)!), -18, async () => {
+      await page.waitForTimeout(300);
+      expect(await top()).toBe(before);
+    });
+  });
+
+  test('tapping the menu button moves nothing under the finger', async ({ page }) => {
+    const duration = page.getByText('3:00 min');
+    const before = (await duration.boundingBox())!;
+    await menuButton(page, 'Maré').tap();
+    await expect(page.getByRole('menuitem', { name: 'Subir' })).toBeVisible();
+    expect(await duration.boundingBox()).toEqual(before);
   });
 
   test('dragging is hinted once, after a song is moved from the menu', async ({ page }) => {

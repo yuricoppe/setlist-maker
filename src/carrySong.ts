@@ -1,6 +1,8 @@
 import { isReduced, land, topOf } from './listMotion';
 
 const LIFTED = 1.04;
+/** The size of a song that yields under a finger, the same as in styles.css. */
+const YIELDED = 0.98;
 /** Close to an edge the list scrolls, faster the closer, up to this many pixels a second. */
 const EDGE = { size: 70, speed: 900 };
 /** A finger that trembles where two songs trade places must not trade them back. */
@@ -22,7 +24,9 @@ export function carrySong(list: HTMLElement, song: HTMLElement, startY: number, 
   const scroller = getComputedStyle(list).overflowY === 'visible' ? list.parentElement! : list;
   let y = startY;
   let hasMoved = false;
-  let size = 1;
+  let size = line.dataset.carry === 'pressed' && !isReduced() ? YIELDED : 1;
+  /** A song picked up close to an edge scrolls the list only when it goes towards that edge, or comes back to it. */
+  let hasLeftEdge = false;
   let last = performance.now();
   let traded = { from: -1, y: 0 };
 
@@ -42,7 +46,10 @@ export function carrySong(list: HTMLElement, song: HTMLElement, startY: number, 
     const above = area.top + (Number.parseFloat(getComputedStyle(scroller).scrollPaddingTop) || 0) + EDGE.size - y;
     const below = y - (Math.min(area.bottom, window.innerHeight) - EDGE.size);
     const depth = Math.min(1, Math.max(above, below, 0) / EDGE.size);
-    scroller.scrollTop += (above > below ? -1 : 1) * depth * EDGE.speed * seconds;
+    const direction = above > below ? -1 : 1;
+    hasLeftEdge ||= depth === 0;
+    if (!hasLeftEdge && (y - startY) * direction < TREMBLE) return;
+    scroller.scrollTop += direction * depth * EDGE.speed * seconds;
   };
   const place = () => {
     const songs = [...song.parentElement!.querySelectorAll<HTMLElement>(':scope > [data-song]')];
@@ -70,7 +77,8 @@ export function carrySong(list: HTMLElement, song: HTMLElement, startY: number, 
     line.style.transform = `translateY(${topInList() - line.offsetTop}px) scale(${size})`;
     frame = requestAnimationFrame(draw);
   };
-  let frame = requestAnimationFrame(draw);
+  let frame = 0;
+  draw(last);
 
   return {
     follow(to: number) {
@@ -81,10 +89,12 @@ export function carrySong(list: HTMLElement, song: HTMLElement, startY: number, 
     drop(change: () => void) {
       cancelAnimationFrame(frame);
       delete list.dataset.carrying;
-      const seen = topInList();
+      // On the screen, because the change may scroll the list.
+      const onScreen = (top: number) => top + topOf(list) - list.scrollTop;
+      const seen = onScreen(topInList());
       change();
       line.style.transform = '';
-      land(line, seen - line.offsetTop, size);
+      land(line, seen - onScreen(line.offsetTop), size);
     },
   };
 }

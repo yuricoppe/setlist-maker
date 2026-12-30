@@ -198,7 +198,9 @@ ol {
   min-height: max(var(--target-band), calc(min(var(--minutes), var(--target-band-minutes-max)) * var(--target-band-minute)));
   padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4);
   position: relative;
-  transition: background-color var(--motion-fade);
+  transition:
+    background-color var(--motion-fade),
+    color var(--motion-fade);
 }
 
 .band.over {
@@ -220,6 +222,9 @@ ol {
 .swipe {
   overflow: hidden;
   position: relative;
+  transition:
+    transform var(--motion-press),
+    box-shadow var(--motion-fade);
 }
 
 .swipe .band {
@@ -254,13 +259,25 @@ ol {
 /* The song yields under a finger that stays still, then comes loose from the list. */
 .swipe[data-carry='pressed'] {
   transform: scale(0.98);
-  transition: transform 200ms;
 }
 
 .swipe[data-carry='carried'],
-.swipe[data-carry='landing'] {
-  box-shadow: var(--shadow-lifted);
+.swipe[data-carry='landing'],
+.swipe[data-held] {
+  transition: box-shadow var(--motion-fade);
   z-index: 2;
+}
+
+.swipe[data-carry='carried'],
+.swipe[data-held] {
+  box-shadow: var(--shadow-lifted);
+}
+
+/* A shadow does not show on the black after the end of the show. */
+.swipe[data-carry='carried'] .over,
+.swipe[data-held] .over {
+  outline: 1px solid var(--color-line);
+  outline-offset: -1px;
 }
 
 .scroll[data-carrying] {
@@ -340,7 +357,6 @@ ol {
   right: calc(var(--target-control) + 2 * var(--space-1));
 }
 
-.band:hover .handle,
 .handle[data-focus-visible],
 .handle[aria-pressed='true'],
 [data-carrying='handle'] [data-carry='carried'] .handle {
@@ -348,10 +364,15 @@ ol {
   position: static;
 }
 
+/* Not on a phone, where a tap leaves the hover behind and the band would move under the finger. */
 @media (any-hover: hover) {
   .handle {
-    pointer-events: auto;
     position: static;
+  }
+
+  .band:hover .handle {
+    opacity: 1;
+    pointer-events: auto;
   }
 }
 
@@ -675,7 +696,7 @@ input[aria-invalid='true'] {
 
 .modal {
   background: var(--color-panel);
-  border-top: 4px solid var(--color-accent);
+  border-top: var(--space-1) solid var(--color-accent);
   max-height: 100%;
   max-width: var(--width-column);
   overflow: auto;
@@ -757,5 +778,9 @@ input[aria-invalid='true'] {
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
+  }
+
+  .swipe[data-carry='pressed'] {
+    transform: none;
   }
 }

@@ -6,6 +6,8 @@ type Handlers = {
   onSwipeLeft: (id: string) => void;
   onSwipeRight: (id: string) => void;
   onTap: (id: string) => void;
+  /** A song comes loose from the list. */
+  onLift: () => void;
   /** A song that is held is over another place of the list. */
   onCarry: (id: string, to: number) => void;
   onDrop: (id: string, isByHandle: boolean) => void;
@@ -45,9 +47,10 @@ export function useListGestures(list: RefObject<HTMLElement | null>, pull: RefOb
     let carried: { id: string; isByHandle: boolean; song: ReturnType<typeof carrySong> } | null = null;
     let timers: number[] = [];
     let ignoresClick = false;
+    let mouse = new AbortController();
 
     const songOf = (target: EventTarget | null) => (target as Element).closest<HTMLElement>('[data-song]')?.dataset.song;
-    const isOnControl = (target: EventTarget | null) => (target as Element).closest('button, input, form') !== null;
+    const isOnControl = (target: EventTarget | null) => (target as Element).closest('button:not(.handle), input, form') !== null;
     const isAtTop = () => element.scrollTop <= 0 && (element.parentElement?.scrollTop ?? 0) <= 0;
     const showPull = (height: number) => {
       indicator.style.height = `${height}px`;
@@ -62,9 +65,15 @@ export function useListGestures(list: RefObject<HTMLElement | null>, pull: RefOb
     };
     const lift = (row: HTMLElement, y: number, isByHandle: boolean) => {
       const id = row.dataset.song!;
+      latest.current.onLift();
       doing = 'carrying';
       element.dataset.carrying = isByHandle ? 'handle' : 'touch';
       carried = { id, isByHandle, song: carrySong(element, row, y, (to) => latest.current.onCarry(id, to)) };
+    };
+    /** Letting go over the song is not a tap on it. */
+    const ignoreClick = () => {
+      ignoresClick = true;
+      setTimeout(() => (ignoresClick = false));
     };
     const finish = (isCancelled: boolean) => {
       const was = doing;
@@ -74,9 +83,7 @@ export function useListGestures(list: RefObject<HTMLElement | null>, pull: RefOb
         const { id, isByHandle, song } = carried;
         carried = null;
         song.drop(() => (isCancelled ? latest.current.onPutBack() : latest.current.onDrop(id, isByHandle)));
-        // Letting go over the song is not a tap on it.
-        ignoresClick = true;
-        setTimeout(() => (ignoresClick = false));
+        ignoreClick();
       }
       if (was === 'pulling') {
         const isEnough = moved > PULL.enough;
@@ -92,6 +99,7 @@ export function useListGestures(list: RefObject<HTMLElement | null>, pull: RefOb
     const onStart = (event: TouchEvent) => {
       const touch = event.touches[0]!;
       if (event.touches.length > 1) return finish(true);
+      if (doing === 'carrying') return;
       if (isOnControl(event.target)) return;
       doing = 'waiting';
       moved = 0;
@@ -103,9 +111,9 @@ export function useListGestures(list: RefObject<HTMLElement | null>, pull: RefOb
       timers = [
         window.setTimeout(() => (band!.parentElement!.dataset.carry = 'pressed'), HOLD.sign),
         window.setTimeout(() => {
-          stopWaiting();
           navigator.vibrate?.(10);
           lift(row, start.y, false);
+          stopWaiting();
         }, HOLD.lift),
       ];
     };
@@ -141,15 +149,23 @@ export function useListGestures(list: RefObject<HTMLElement | null>, pull: RefOb
       if (!row || event.button !== 0 || doing !== 'nothing') return;
       event.preventDefault();
       lift(row, event.clientY, true);
-      const dragging = new AbortController();
-      const stop = (isCancelled: boolean) => {
-        dragging.abort();
+      // Until the button is up, even when Escape has already ended the drag.
+      mouse = new AbortController();
+      const options = { signal: mouse.signal, capture: true };
+      const letGo = (isCancelled: boolean) => {
+        mouse.abort();
         finish(isCancelled);
+        ignoreClick();
       };
-      const options = { signal: dragging.signal, capture: true };
-      document.addEventListener('mousemove', (move) => carried?.song.follow(move.clientY), options);
-      document.addEventListener('mouseup', () => stop(false), options);
-      document.addEventListener('keydown', (key) => key.key === 'Escape' && stop(true), options);
+      const follow = (move: MouseEvent) => {
+        // The button went up where the page could not see it.
+        if (move.buttons === 0) letGo(true);
+        else carried?.song.follow(move.clientY);
+      };
+      document.addEventListener('mousemove', follow, options);
+      document.addEventListener('mouseup', () => letGo(false), options);
+      document.addEventListener('keydown', (key) => key.key === 'Escape' && finish(true), options);
+      window.addEventListener('blur', (blur) => blur.target === window && finish(true), options);
     };
     // Holding a finger still also asks the phone for its own menu.
     const onContextMenu = (event: Event) => {
@@ -170,6 +186,7 @@ export function useListGestures(list: RefObject<HTMLElement | null>, pull: RefOb
     element.addEventListener('mousedown', onMouseDown);
     element.addEventListener('contextmenu', onContextMenu);
     return () => {
+      mouse.abort();
       finish(true);
       element.removeEventListener('touchstart', onStart);
       element.removeEventListener('touchmove', onMove);

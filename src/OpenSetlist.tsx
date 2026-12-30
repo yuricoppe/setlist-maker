@@ -57,12 +57,12 @@ export function OpenSetlist({ setlist, onChange, isSaved }: Props) {
   const help = useId();
   const firstOver = rows.find((row) => row.isOver);
 
-  /** Every change by the person: it ends the chance to undo the one before. */
+  /** Every change by the person: it ends the chance to undo the one before, and keeps a carried song where it is. */
   const change = (update: (setlist: Setlist) => Setlist) => {
     setDeleted(null);
     setHint(null);
     setCarried(null);
-    onChange(update);
+    onChange((old) => update(carried ? { ...old, songs: moveSong(old.songs, carried.id, carried.to) } : old));
   };
   const setSongs = (update: (songs: Song[]) => Song[]) => change((old) => ({ ...old, songs: update(old.songs) }));
 
@@ -189,45 +189,41 @@ export function OpenSetlist({ setlist, onChange, isSaved }: Props) {
 
   const indexOf = (id: string) => songs.findIndex((song) => song.id === id);
   const sayPosition = (id: string, to: number) => say(`${songs[indexOf(id)]?.name}, posição ${to + 1} de ${songs.length}`);
-  /** Moves a song and keeps it in view, with the focus on it. */
-  const move = (id: string, to: number) => {
-    if (!list.current) return;
-    glide(list.current, () => {
-      flushSync(() => setSongs((old) => moveSong(old, id, to)));
-      focusSong(id, { preventScroll: true });
-      findSong(list.current!, id)?.scrollIntoView({ block: 'nearest' });
-    });
-    sayPosition(id, to);
-    suggest('move');
-  };
-  const carry = (id: string, to: number, isByKeyboard: boolean) => {
-    if (list.current) glide(list.current, () => flushSync(() => setCarried({ id, to, isByKeyboard })));
-  };
   const focusHandle = (id: string) => {
     findSong(list.current!, id)?.querySelector<HTMLElement>('.handle')?.focus({ preventScroll: true });
   };
-  const carryByKey = (id: string, by: -1 | 1) => {
+  /** Changes the order while the songs slide, and keeps this one in view. */
+  const slide = (id: string, reorder: () => void, focus?: (id: string) => void) => {
+    if (!list.current) return;
+    glide(list.current, () => {
+      flushSync(reorder);
+      // Some browsers drop the focus of an element that changes places.
+      focus?.(id);
+      findSong(list.current!, id)?.scrollIntoView({ block: 'nearest' });
+    });
+  };
+  const move = (id: string, to: number) => {
+    slide(id, () => setSongs((old) => moveSong(old, id, to)), (moved) => focusSong(moved, { preventScroll: true }));
+    sayPosition(id, to);
+    suggest('move');
+  };
+  const carryByKey = (id: string, by: -1 | 0 | 1) => {
     const to = Math.max(0, Math.min(songs.length - 1, (carried?.to ?? indexOf(id)) + by));
-    carry(id, to, true);
-    // Some browsers drop the focus of an element that changes places.
-    focusHandle(id);
-    findSong(list.current!, id)?.scrollIntoView({ block: 'nearest' });
+    slide(id, () => setCarried({ id, to, isByKeyboard: true }), focusHandle);
     sayPosition(id, to);
   };
   /** Keeps the song where it was carried to. The rest of the list is already in place. */
   const drop = () => {
     if (!carried) return false;
-    const { id, to } = carried;
-    const hasMoved = to !== indexOf(id);
-    if (hasMoved) setSongs((old) => moveSong(old, id, to));
+    const hasMoved = carried.to !== indexOf(carried.id);
+    if (hasMoved) change((old) => old);
     setCarried(null);
     return hasMoved;
   };
   const putBack = () => {
-    if (!carried || !list.current) return;
+    if (!carried) return;
     const { id, isByKeyboard } = carried;
-    glide(list.current, () => flushSync(() => setCarried(null)));
-    if (isByKeyboard) focusHandle(id);
+    slide(id, () => setCarried(null), isByKeyboard ? focusHandle : undefined);
     sayPosition(id, indexOf(id));
   };
   const closePositioning = (then: (id: string) => void) => {
@@ -251,10 +247,18 @@ export function OpenSetlist({ setlist, onChange, isSaved }: Props) {
       // The new song may land under a finger that is tapping twice.
       if (!isSecondTap()) edit(id);
     },
-    onCarry: (id, to) => carry(id, to, false),
+    onLift: () => {
+      // Another song may still be held with the keyboard.
+      if (carried) flushSync(drop);
+    },
+    onCarry: (id, to) => {
+      if (list.current) glide(list.current, () => flushSync(() => setCarried({ id, to, isByKeyboard: false })));
+    },
     onDrop: (id, isByHandle) => {
-      learnGesture('move');
-      if (carried && flushSync(drop)) sayPosition(id, carried.to);
+      if (carried && flushSync(drop)) {
+        sayPosition(id, carried.to);
+        if (!isByHandle) learnGesture('move');
+      }
       if (isByHandle) focusHandle(id);
       else focusSong(id, { preventScroll: true });
     },
@@ -374,10 +378,7 @@ export function OpenSetlist({ setlist, onChange, isSaved }: Props) {
                     handle={{
                       isHeld: carried?.id === id && carried.isByKeyboard,
                       help,
-                      onPickUp: () => {
-                        carry(id, index, true);
-                        sayPosition(id, index);
-                      },
+                      onPickUp: () => carryByKey(id, 0),
                       onStep: (by) => carryByKey(id, by),
                       onDrop: drop,
                       onCancel: putBack,
