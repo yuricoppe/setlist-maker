@@ -500,7 +500,7 @@ ol {
   padding: var(--space-2) var(--space-4) max(var(--space-2), env(safe-area-inset-bottom));
 }
 
-/* One row on a phone from 360 px: a second one would take the place of a song. */
+/* One row from 360 px: a second one would take the place of a song. */
 .actions .button {
   flex: 1 0 auto;
   font-size: var(--size-start);
@@ -903,9 +903,10 @@ textarea[aria-invalid='true'] {
   background: var(--color-paper);
   color: var(--color-ink);
   container-type: inline-size;
+  /* The edge of the page in forced colours. */
+  outline: 1px solid transparent;
 }
 
-/* The model, which comes last, takes no space. */
 .paper + .paper {
   margin-top: var(--space-4);
 }
@@ -914,7 +915,8 @@ textarea[aria-invalid='true'] {
   aspect-ratio: auto;
   max-width: none;
   min-height: var(--sheet-height);
-  position: absolute;
+  /* Out of what the preview scrolls. */
+  position: fixed;
   top: 0;
   visibility: hidden;
   width: var(--sheet-width);
@@ -950,7 +952,8 @@ textarea[aria-invalid='true'] {
   flex: none;
   font-variant-numeric: tabular-nums;
   font-weight: inherit;
-  min-width: 1.4em;
+  /* The names line up, also from song 100 on. */
+  min-width: calc(max(var(--digits), 2) * 0.7em);
   text-align: right;
 }
 
@@ -1087,11 +1090,16 @@ textarea[aria-invalid='true'] {
 
   html {
     background: var(--color-paper);
+    color: var(--color-ink);
     color-scheme: light;
   }
 
-  body > :not(#root),
-  .app,
+  /* React Aria sets the display of what it opens on the element itself. */
+  body > :not(#root) {
+    display: none !important;
+  }
+
+  .app:has(+ .sheet),
   .sheet-bar,
   .paper.model {
     display: none;
@@ -1111,6 +1119,7 @@ textarea[aria-invalid='true'] {
     aspect-ratio: auto;
     margin-block: 0;
     max-width: none;
+    outline: none;
   }
 
   .paper + .paper {

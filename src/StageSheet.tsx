@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from 'react';
 import type { Song } from './rules';
 
 type Props = {
@@ -14,29 +14,45 @@ type Fit = { size: number; breaks: number[] };
 
 const SONGS_PER_PAGE = 20;
 const SIZES = 16;
+/** From here up the sheet is beside the list. The same width as in the styles. */
+const BESIDE = '(min-width: 900px)';
 
 export function StageSheet({ name, songs, isOpen, onClose }: Props) {
   const model = useRef<HTMLElement>(null);
+  const cover = useRef<HTMLElement>(null);
   const back = useRef<HTMLButtonElement>(null);
-  const { size, breaks } = useFit(model);
+  const print = useRef<HTMLButtonElement>(null);
+  const { size, breaks } = useFit(model, name, songs);
 
   useEffect(() => {
     if (!isOpen) return;
+    cover.current?.scrollTo(0, 0);
     back.current?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
     };
+    // The phone was turned or the window grew: nothing is covered any more, and there is no button to go back.
+    const beside = matchMedia(BESIDE);
+    const onBeside = () => {
+      if (!beside.matches) return;
+      onClose();
+      print.current?.focus();
+    };
     document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+    beside.addEventListener('change', onBeside);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      beside.removeEventListener('change', onBeside);
+    };
   }, [isOpen, onClose]);
 
   return (
-    <aside className="sheet" aria-label="Folha de palco" data-open={isOpen || undefined}>
+    <aside ref={cover} className="sheet" aria-label="Folha de palco" data-open={isOpen || undefined} style={{ '--digits': String(songs.length).length }}>
       <div className="sheet-bar">
         <button ref={back} type="button" className="button back" onClick={onClose}>
           Voltar
         </button>
-        <button type="button" className="button main" disabled={songs.length === 0} onClick={() => window.print()}>
+        <button ref={print} type="button" className="button main" disabled={songs.length === 0} onClick={() => window.print()}>
           Imprimir
         </button>
       </div>
@@ -73,23 +89,31 @@ function Page({ name, songs, from, to }: { name: string; songs: Song[]; from: nu
 }
 
 /** The largest letters that keep the first 20 songs on one page. What does not fit even with the smallest goes to more pages. */
-function useFit(model: RefObject<HTMLElement | null>) {
+function useFit(model: RefObject<HTMLElement | null>, name: string, songs: Song[]) {
   const [fit, setFit] = useState<Fit>({ size: 1, breaks: [0] });
-  const measure = useRef(() => {
-    // While it prints, the model has no size.
-    if (!model.current?.offsetWidth) return;
-    const found = findFit(model.current);
-    setFit((old) => (old.size === found.size && old.breaks.join() === found.breaks.join() ? old : found));
-  });
-  // The text has to be on the page to be measured, and this second render comes before anything is painted.
-  useLayoutEffect(() => measure.current());
+  const measured = useRef<{ name: string; songs: Song[] }>(undefined);
+  // The text has to be on the page to be measured. This second render comes before anything is painted.
+  useLayoutEffect(() => {
+    const last = measured.current;
+    // Most renders, as when a new song is being typed, change nothing on the sheet.
+    if (last?.name === name && last.songs.length === songs.length && songs.every((song, index) => song === last.songs[index])) return;
+    measured.current = { name, songs };
+    measure(model.current, setFit);
+  }, [model, name, songs]);
   useEffect(() => {
     // A font that arrives changes the size of the text.
-    const onLoad = () => measure.current();
+    const onLoad = () => measure(model.current, setFit);
     document.fonts.addEventListener('loadingdone', onLoad);
     return () => document.fonts.removeEventListener('loadingdone', onLoad);
-  }, []);
+  }, [model]);
   return fit;
+}
+
+function measure(model: HTMLElement | null, setFit: Dispatch<SetStateAction<Fit>>) {
+  // While it prints, the model has no size.
+  if (!model?.offsetWidth) return;
+  const found = findFit(model);
+  setFit((old) => (old.size === found.size && old.breaks.join() === found.breaks.join() ? old : found));
 }
 
 const heightOf = (from: Element, to: Element) => to.getBoundingClientRect().bottom - from.getBoundingClientRect().top;
@@ -105,11 +129,14 @@ function findFit(paper: HTMLElement): Fit {
     paper.style.setProperty('--fit', String(step / SIZES));
     return heightOf(title, last) <= room;
   };
-  let fitting = 0;
-  for (let step = SIZES / 2; step >= 1; step /= 2) if (fits(fitting + step)) fitting += step;
-  // The halves add up to one less than the largest.
-  if (fitting === SIZES - 1 && fits(SIZES)) fitting = SIZES;
-  const size = fitting / SIZES;
+  let low = 0;
+  let high = SIZES;
+  while (low < high) {
+    const middle = Math.ceil((low + high) / 2);
+    if (fits(middle)) low = middle;
+    else high = middle - 1;
+  }
+  const size = low / SIZES;
   paper.style.setProperty('--fit', String(size));
 
   const [first] = rows;

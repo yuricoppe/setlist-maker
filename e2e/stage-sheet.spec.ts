@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { addSongs, checkState, chooseInMenu, nameField, paste, setShowTime, songRows } from './helpers';
+import { addSongs, checkState, chooseInMenu, menuButton, nameField, paste, setShowTime, songRows } from './helpers';
 
 const LONG_NAME = 'O Dia em que a Cidade Inteira Parou pra Ouvir a Última Música da Banda da Rua de Trás';
 
@@ -134,18 +134,54 @@ test('long names wrap and are never cut, on screen or on paper', async ({ page, 
   await checkState(page, testInfo, 'folha-nomes-longos');
 });
 
-test('only the sheet prints, wherever the person prints from', async ({ page }) => {
+const controls: [string, (page: Page) => Promise<void>, (page: Page) => Locator][] = [
+  ['the paste dialog', (page) => page.getByRole('button', { name: 'Colar lista' }).click(), (page) => page.getByRole('dialog')],
+  ['the menu of a song', (page) => menuButton(page, 'Maré').click(), (page) => page.getByRole('menu')],
+  ['the interval field', (page) => page.getByRole('button', { name: /Intervalo/ }).click(), (page) => page.getByRole('dialog')],
+];
+for (const [what, open, control] of controls) {
+  test(`only the sheet prints, also with ${what} open`, async ({ page }) => {
+    await addSongs(page, ['Abertura', '2:15'], ['Maré', '3:46']);
+    await chooseInMenu(page, 'Abertura', 'Apagar');
+    await expect(async () => {
+      await open(page);
+      await expect(control(page)).toBeVisible({ timeout: 200 });
+    }).toPass();
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.locator('.paper li:visible')).toHaveText(['1Maré']);
+    for (const each of await page.locator('button, input, textarea, [role="dialog"], [role="menu"], [role="status"]').all()) await expect(each).toBeHidden();
+    expect(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)).toBe('rgb(255, 255, 255)');
+  });
+}
+
+test('the preview ends with its last page, and opens again at the first song', async ({ page }) => {
+  await pasteSongs(page, 41);
+  await openSheet(page);
+  await expect(pages(page)).toHaveCount(3);
+  const scroller = sheet(page);
+  const left = await scroller.evaluate((element) => {
+    element.scrollTop = element.scrollHeight;
+    return element.getBoundingClientRect().bottom - [...element.querySelectorAll('.paper:not(.model)')].at(-1)!.getBoundingClientRect().bottom;
+  });
+  expect(left, 'only the margin').toBeLessThan(40);
+  if (isDesktop(page)) return;
+  await page.keyboard.press('Escape');
+  await openSheet(page);
+  expect(await scroller.evaluate((element) => element.scrollTop)).toBe(0);
+});
+
+test('a window that grows with the preview open shows the list again, ready to use', async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 760 });
   await addSongs(page, ['Abertura', '2:15'], ['Maré', '3:46']);
   await chooseInMenu(page, 'Abertura', 'Apagar');
-  await expect(async () => {
-    await page.getByRole('button', { name: 'Colar lista' }).click();
-    await expect(page.getByRole('dialog')).toBeVisible({ timeout: 100 });
-  }).toPass();
-  await page.emulateMedia({ media: 'print' });
-  await expect(page.locator('.paper li:visible')).toHaveText(['1Maré']);
-  for (const control of await page.locator('button, input, textarea, [role="dialog"], [role="status"]').all()) await expect(control).toBeHidden();
-  const background = await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
-  expect(background).toBe('rgb(255, 255, 255)');
+  await expect(songRows(page)).toHaveCount(1);
+  await openSheet(page);
+  await page.setViewportSize({ width: 915, height: 412 });
+  await expect(printButton(page)).toBeFocused();
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(songRows(page)).toHaveCount(2);
+  await page.setViewportSize({ width: 412, height: 760 });
+  await expect(sheet(page), 'the list is not covered again').toBeHidden();
 });
 
 test('the three buttons take one row on a narrow phone', async ({ page }) => {
