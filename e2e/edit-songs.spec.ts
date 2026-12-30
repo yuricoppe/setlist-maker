@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
-  addSongs, checkState, chooseInMenu, durationField, menuButton, nameField, reportVisibleArea, setShowTime, songRows, swipe, verdict,
+  addSongs, checkState, chooseInMenu, durationField, menuButton, nameField, reportVisibleArea, setAnimationSpeed, setShowTime, songRows, swipe, verdict,
 } from './helpers';
 
 const editForm = (page: Page, song: string) => page.getByRole('form', { name: `Editar ${song}`, exact: true });
@@ -18,10 +18,12 @@ test("a song's menu opens from the keyboard and names its song", async ({ page }
   const button = menuButton(page, 'Maré');
   await menuButton(page, 'Abertura').focus();
   await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Mover Maré' })).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(button).toBeFocused();
   await expect(page.getByRole('tooltip', { name: 'Mais ações para Maré' })).toBeVisible();
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('menuitem')).toHaveText(['Editar', 'Apagar']);
+  await expect(page.getByRole('menuitem')).toHaveText(['Editar', 'Subir', 'Descer', 'Mover para a posição…', 'Apagar']);
   await expect(page.getByRole('menuitem', { name: 'Editar' })).toBeFocused();
   await checkState(page, testInfo, 'menu');
   await page.keyboard.press('Escape');
@@ -146,13 +148,6 @@ test('the whole edit form stays above the keyboard, with the verdict on top', as
   await page.keyboard.press('Escape');
   await expect(menuButton(page, 'Música 12')).toBeInViewport();
 });
-
-/** Slows every animation down, so that its first moment can be seen. */
-async function setAnimationSpeed(page: Page, playbackRate: number) {
-  const session = await page.context().newCDPSession(page);
-  await session.send('Animation.enable');
-  await session.send('Animation.setPlaybackRate', { playbackRate });
-}
 
 test('a deleted song slides out, and only then the songs below and the end of the show move up', async ({ page }) => {
   await setShowTime(page, '8');

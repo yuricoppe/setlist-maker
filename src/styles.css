@@ -198,7 +198,9 @@ ol {
   min-height: max(var(--target-band), calc(min(var(--minutes), var(--target-band-minutes-max)) * var(--target-band-minute)));
   padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4);
   position: relative;
-  transition: background-color var(--motion-fade);
+  transition:
+    background-color var(--motion-fade),
+    color var(--motion-fade);
 }
 
 .band.over {
@@ -220,6 +222,9 @@ ol {
 .swipe {
   overflow: hidden;
   position: relative;
+  transition:
+    transform var(--motion-press),
+    box-shadow var(--motion-fade);
 }
 
 .swipe .band {
@@ -251,6 +256,48 @@ ol {
   content: 'Editar' / '';
 }
 
+/* The song yields under a finger that stays still, then comes loose from the list. */
+.swipe[data-carry='pressed'] {
+  transform: scale(0.98);
+}
+
+.swipe[data-carry='carried'],
+.swipe[data-carry='landing'],
+.swipe[data-held] {
+  transition: box-shadow var(--motion-fade);
+  z-index: 2;
+}
+
+.swipe[data-carry='carried'],
+.swipe[data-held] {
+  box-shadow: var(--shadow-lifted);
+}
+
+/* A shadow does not show on the black after the end of the show. */
+.swipe[data-carry='carried'] .over,
+.swipe[data-held] .over {
+  outline: 1px solid var(--color-line);
+  outline-offset: -1px;
+}
+
+.scroll[data-carrying] {
+  overflow-anchor: none;
+}
+
+.scroll[data-carrying],
+.scroll[data-carrying] * {
+  cursor: grabbing;
+}
+
+/* A finger that holds a song must not select its text. */
+@media (any-pointer: coarse) {
+  .swipe .band {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}
+
 /* A deleted song on its way out. */
 .leaving {
   inset-inline: 0;
@@ -280,6 +327,7 @@ ol {
 }
 
 .more,
+.handle,
 .dismiss {
   background: none;
   border: 0;
@@ -293,13 +341,57 @@ ol {
 }
 
 .more[data-hovered],
+.handle[data-hovered],
 .more[aria-expanded='true'],
 .dismiss[data-hovered] {
   background: var(--color-stage);
 }
 
+/* Shows only for the mouse or the keyboard. Without a mouse it has no place of its own: the whole band is held. */
+.handle {
+  background: inherit;
+  cursor: grab;
+  opacity: 0;
+  pointer-events: none;
+  position: absolute;
+  right: calc(var(--target-control) + 2 * var(--space-1));
+}
+
+.handle[data-focus-visible],
+.handle[aria-pressed='true'],
+[data-carrying='handle'] [data-carry='carried'] .handle {
+  opacity: 1;
+  position: static;
+}
+
+/* Not on a phone, where a tap leaves the hover behind and the band would move under the finger. */
+@media (any-hover: hover) {
+  .handle {
+    position: static;
+  }
+
+  .band:hover .handle {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+.handle[data-pressed],
+[data-carrying='handle'] [data-carry='carried'] .handle,
+.handle[aria-pressed='true'] {
+  background: var(--color-text);
+  color: var(--color-stage);
+}
+
 .more svg {
   fill: currentColor;
+  width: 1.25rem;
+}
+
+.handle svg {
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 2.4;
   width: 1.25rem;
 }
 
@@ -319,6 +411,11 @@ ol {
   display: flex;
   min-height: var(--target-control);
   padding: 0 var(--space-3);
+}
+
+.menu [data-disabled] {
+  color: var(--color-line);
+  cursor: default;
 }
 
 .menu .danger {
@@ -585,6 +682,47 @@ input[aria-invalid='true'] {
   text-align: center;
 }
 
+/* Inside the part of the screen that the phone's keyboard leaves free, close to the thumb. */
+.overlay {
+  align-items: end;
+  background: var(--color-veil);
+  display: flex;
+  height: var(--visible-height, 100dvh);
+  inset-inline: 0;
+  justify-content: center;
+  position: fixed;
+  top: var(--visible-top, 0);
+}
+
+.modal {
+  background: var(--color-panel);
+  border-top: var(--space-1) solid var(--color-accent);
+  max-height: 100%;
+  max-width: var(--width-column);
+  overflow: auto;
+  width: 100%;
+}
+
+.dialog {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-4) max(var(--space-4), env(safe-area-inset-bottom));
+}
+
+.dialog h2 {
+  font-family: var(--font-poster);
+  font-size: var(--size-title);
+  font-weight: 400;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 900px) {
+  .overlay {
+    align-items: center;
+  }
+}
+
 .tooltip {
   background: var(--color-text);
   border-radius: var(--radius-control);
@@ -640,5 +778,9 @@ input[aria-invalid='true'] {
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
+  }
+
+  .swipe[data-carry='pressed'] {
+    transform: none;
   }
 }

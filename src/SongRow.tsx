@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { formatDuration, formatStart, minutesOf, type ScheduledSong } from './rules';
+import { SongHandle, type HandleProps } from './SongHandle';
 import { SongMenu } from './SongMenu';
 
 type Props = {
@@ -9,11 +10,15 @@ type Props = {
   endOfShow?: number;
   /** The form that takes the place of the song while it is edited. */
   form?: ReactNode;
+  isFirst: boolean;
+  isLast: boolean;
+  handle: HandleProps;
   onEdit: () => void;
+  onStep: (by: -1 | 1) => void;
   onDelete: () => void;
 };
 
-export function SongRow({ row, interval, endOfShow, form, onEdit, onDelete }: Props) {
+export function SongRow({ row, interval, endOfShow, form, isFirst, isLast, handle, onEdit, onStep, onDelete }: Props) {
   const { song, start, startIsMinimum, isOver, heat } = row;
   const className = isOver ? 'band over' : 'band';
   const style = { '--heat': heatColour(heat), '--minutes': ((song.duration ?? 0) + interval) / 60 };
@@ -26,7 +31,7 @@ export function SongRow({ row, interval, endOfShow, form, onEdit, onDelete }: Pr
           {form}
         </div>
       ) : (
-        <div key="song" className="swipe">
+        <div key="song" className="swipe" data-held={handle.isHeld || undefined}>
           <div className={className} style={style}>
             <div className="details">
               <span className="start">
@@ -48,7 +53,16 @@ export function SongRow({ row, interval, endOfShow, form, onEdit, onDelete }: Pr
                 </span>
               )}
             </div>
-            <SongMenu song={song.name} onEdit={onEdit} onDelete={onDelete} />
+            <SongHandle song={song.name} {...handle} />
+            <SongMenu
+              song={song.name}
+              isFirst={isFirst}
+              isLast={isLast}
+              onEdit={onEdit}
+              onStep={onStep}
+              onAskPosition={handle.onAskPosition}
+              onDelete={onDelete}
+            />
           </div>
         </div>
       )}
