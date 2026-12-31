@@ -873,6 +873,11 @@ textarea[aria-invalid='true'] {
   visibility: hidden;
 }
 
+/* With no songs there is nothing to scroll to. */
+.sheet:not(:has(li)) {
+  overflow: hidden;
+}
+
 .sheet[data-open] {
   opacity: 1;
   transition: opacity var(--motion-fade);
@@ -926,15 +931,36 @@ textarea[aria-invalid='true'] {
   padding: var(--sheet-margin);
 }
 
-.paper h2 {
+.paper header {
+  align-items: baseline;
   border-bottom: var(--sheet-rule) solid;
-  font-family: var(--font-poster);
+  display: flex;
   font-size: var(--sheet-name);
-  font-weight: 400;
+  gap: 0.5em;
+  justify-content: flex-end;
   line-height: 1.2;
   margin-bottom: var(--sheet-gap);
-  overflow-wrap: anywhere;
   padding-bottom: var(--sheet-gap);
+}
+
+.paper h2 {
+  flex: 1;
+  font: inherit;
+  font-family: var(--font-poster);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The page number. */
+.paper header span {
+  flex: none;
+  font-size: 0.62em;
+  font-weight: var(--weight-song);
+}
+
+.model[data-alone] header span,
+.model[data-alone] header:not([data-named]) {
+  display: none;
 }
 
 .paper li {

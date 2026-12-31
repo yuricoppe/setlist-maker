@@ -94,6 +94,7 @@ test('on a phone, the sheet opens and closes with the keyboard', async ({ page }
 });
 
 test('up to 20 songs fit on one page, and more add a page without smaller letters', async ({ page, browserName }, testInfo) => {
+  await page.getByRole('textbox', { name: 'Nome da setlist' }).fill('Sexta no bar');
   await pasteSongs(page, 8);
   await openSheet(page);
   const first = pages(page).first().getByRole('listitem').first();
@@ -104,6 +105,7 @@ test('up to 20 songs fit on one page, and more add a page without smaller letter
   await expect(songRows(page)).toHaveCount(20);
   await openSheet(page);
   await expect(pages(page)).toHaveCount(1);
+  await expect(pages(page).getByText(/^\d de \d$/), 'one page needs no number').toHaveCount(0);
   const small = await letterSize(first);
   expect(small).toBeLessThan(large);
   if (browserName === 'chromium') expect(await printedPages(page)).toBe(1);
@@ -113,7 +115,8 @@ test('up to 20 songs fit on one page, and more add a page without smaller letter
   await addSongs(page, ['Bis', '4:00']);
   await openSheet(page);
   await expect(pages(page)).toHaveCount(2);
-  await expect(pages(page).getByRole('heading')).toHaveCount(2);
+  await expect(pages(page).getByRole('heading')).toHaveText(['Sexta no bar', 'Sexta no bar']);
+  await expect(pages(page).getByText(/^\d de \d$/)).toHaveText(['1 de 2', '2 de 2']);
   await expect(pages(page).last().getByRole('listitem')).toHaveText(['21Bis']);
   expect(await letterSize(first)).toBe(small);
   expect(await letterSize(pages(page).last().getByRole('listitem'))).toBe(small);
@@ -188,4 +191,19 @@ test('the three buttons take one row on a narrow phone', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   const rows = await Promise.all(['Colar lista', 'Copiar como texto', 'Folha de palco'].map(async (name) => (await page.getByRole('button', { name }).last().boundingBox())!.y));
   expect(new Set(rows).size).toBe(1);
+});
+
+test('a setlist with no name prints with no title, on as many pages as the preview shows', async ({ page, browserName }, testInfo) => {
+  for (const [more, count] of [[20, 1], [1, 2]] as const) {
+    await pasteSongs(page, more, ...(more === 1 ? ['Bis 4:00'] : []));
+    await openSheet(page);
+    await expect(pages(page)).toHaveCount(count);
+    await expect(pages(page).getByRole('heading')).toHaveCount(0);
+    await expect(pages(page).getByText('Setlist sem nome')).toHaveCount(0);
+    await expectNothingCut(page);
+    if (browserName === 'chromium') expect(await printedPages(page)).toBe(count);
+    await checkState(page, testInfo, `folha-sem-nome-${count}`);
+    if (!isDesktop(page)) await page.keyboard.press('Escape');
+  }
+  await expect(pages(page).getByText(/^\d de \d$/)).toHaveText(isDesktop(page) ? ['1 de 2', '2 de 2'] : []);
 });
