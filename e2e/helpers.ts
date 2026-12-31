@@ -6,6 +6,9 @@ export const verdict = (page: Page) => page.getByRole('status', { name: 'Resulta
 export const nameField = (page: Page) => page.getByRole('textbox', { name: 'Música', exact: true });
 export const durationField = (page: Page) => page.getByRole('textbox', { name: 'Duração' });
 
+/** A setlist with songs opens with the fields closed. */
+export const openFields = (page: Page) => page.getByRole('button', { name: 'Adicionar música' }).click();
+
 /** Adds songs the way a person does. The fields must be open. */
 export async function addSongs(page: Page, ...songs: [name: string, duration?: string][]) {
   for (const [name, duration = ''] of songs) {

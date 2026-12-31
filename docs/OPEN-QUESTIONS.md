@@ -14,10 +14,9 @@ Nenhuma.
 
 ## Em aberto
 
-À espera do dono (#12):
+À espera do dono (#13):
 
-- **Depois de imprimir**, a prévia continua aberta, para conferir ou imprimir de novo. O fluxo F3 dizia que imprimir volta para a lista, mas o navegador não avisa se a pessoa imprimiu ou cancelou.
-- **Setlist sem nome:** a folha sai com o título "Setlist sem nome". Proposta: imprimir sem título.
-- **Folha com mais de uma página:** nada no papel diz que há outra. Proposta: "1 de 2" ao lado do nome, só quando houver mais de uma.
-- **Nome do PDF:** hoje o navegador sugere "Setlist Maker". Proposta: o nome da **Setlist**.
-- **Botão voltar do Android na prévia:** sai do app em vez de voltar para a lista. Proposta: resolver com as telas da #13.
+- **Onde se dá a data:** no menu da **Setlist**, em Minhas setlists ("Data do show…"). Na tela de montar, ela disputaria espaço com o tempo.
+- **Ordem em Minhas setlists:** próximos shows, do mais perto ao mais longe; depois as sem data; por fim os passados, do mais recente ao mais antigo. É a ordem do protótipo. O ano só aparece a mais de meio ano de hoje.
+- **Textos novos:** "Data do show…", "Data de *Nome*", "Falta uma parte da data. Para ficar sem data, apague tudo.", "Escreva o ano com quatro números, como 2027.", "sem músicas", "*Nome* foi apagada." e "*Nome* voltou".
+- **Gestos em Minhas setlists:** não há. Proposta: deslizar para a esquerda apaga, como na lista de **Músicas**, em um ticket próprio.

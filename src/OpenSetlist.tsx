@@ -1,4 +1,4 @@
-import { useCallback, useId, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { AddSong } from './AddSong';
 import { CopyButton } from './CopyButton';
@@ -6,10 +6,11 @@ import { CopyDialog } from './CopyDialog';
 import { EditSong } from './EditSong';
 import { findSong, glide, removeSong, returnSong } from './listMotion';
 import { Notice } from './Notice';
-import { countSongs, DEFAULT_NAME, formatDuration, minutesOf, moveSong, schedule, setlistText, totalDuration, verdict, type Setlist, type Song } from './rules';
+import { countSongs, DEFAULT_NAME, formatDuration, minutesOf, moveSong, nameOf, schedule, setlistText, totalDuration, verdict, type Setlist, type Song } from './rules';
 import { MoveDialog } from './MoveDialog';
 import { NumberSetting } from './NumberSetting';
 import { PasteDialog } from './PasteDialog';
+import { closeSheet, openSheet, SETLISTS } from './route';
 import { SongRow } from './SongRow';
 import { StageSheet } from './StageSheet';
 import { knowsGesture, learnGesture, newId, type Gesture } from './storage';
@@ -18,7 +19,7 @@ import type { Draft } from './useSongFields';
 import { useUndoKey } from './useUndoKey';
 import { VerdictIcon } from './VerdictIcon';
 
-type Props = { setlist: Setlist; onChange: (update: (setlist: Setlist) => Setlist) => void; isSaved: boolean };
+type Props = { setlist: Setlist; onChange: (update: (setlist: Setlist) => Setlist) => void; isSaved: boolean; isSheetOpen: boolean };
 
 const HINTS: Record<Gesture, string> = {
   delete: 'Dá para deslizar para a esquerda para apagar.',
@@ -30,7 +31,7 @@ const HINTS: Record<Gesture, string> = {
 /** A second tap within this time belongs to the first one. */
 const DOUBLE_TAP = 500;
 
-export function OpenSetlist({ setlist, onChange, isSaved }: Props) {
+export function OpenSetlist({ setlist, onChange, isSaved, isSheetOpen }: Props) {
   const { name, songs, interval, showTime } = setlist;
   const isEmpty = songs.length === 0;
   /** Where the fields to add a song are open. An empty list always shows them. */
@@ -56,13 +57,10 @@ export function OpenSetlist({ setlist, onChange, isSaved }: Props) {
   const [isCopyRefused, setIsCopyRefused] = useState(false);
   /** What had the focus before the dialog to paste or to copy opened. */
   const openedFrom = useRef<HTMLElement>(null);
-  /** Whether the stage sheet covers the list, on a phone. */
-  const [isSheetOpen, setIsSheetOpen] = useState(false);
   const sheetButton = useRef<HTMLButtonElement>(null);
-  const closeSheet = useCallback(() => {
-    flushSync(() => setIsSheetOpen(false));
-    sheetButton.current?.focus({ preventScroll: true });
-  }, []);
+  const title = useRef<HTMLHeadingElement>(null);
+  const leaveSheet = useCallback(() => closeSheet(setlist.id), [setlist.id]);
+  const focusSheetButton = useCallback(() => sheetButton.current?.focus({ preventScroll: true }), []);
   const lastAdded = useRef(-Infinity);
   const lastEdited = useRef<string>(undefined);
   const total = totalDuration(songs, interval);
@@ -232,7 +230,8 @@ export function OpenSetlist({ setlist, onChange, isSaved }: Props) {
     const { song, index } = deleted;
     returnSong(list.current, song.id, () => {
       flushSync(() => {
-        setSongs((old) => old.toSpliced(index, 0, song));
+        // Another tab may have brought it back already.
+        setSongs((old) => (old.some(({ id }) => id === song.id) ? old : old.toSpliced(index, 0, song)));
         // On an empty list the fields were open, maybe with something typed.
         if (isEmpty) setAdding('end');
       });
@@ -294,6 +293,11 @@ export function OpenSetlist({ setlist, onChange, isSaved }: Props) {
     flushSync(() => setPositioning(null));
     then(positioning);
   };
+
+  useEffect(() => {
+    // Coming from another screen. An empty setlist is ready to type in instead.
+    if (document.activeElement === document.body && document.documentElement.dataset.moved) title.current?.focus({ preventScroll: true });
+  }, []);
 
   // The warning takes its height from the end of the list, where the person may be typing.
   useLayoutEffect(() => {
@@ -377,16 +381,23 @@ export function OpenSetlist({ setlist, onChange, isSaved }: Props) {
       <div className="app">
         <div className="layout">
           <header className="top">
-            <h1 className="hidden-text">Setlist Maker</h1>
-            <input
-              className="setlist-name"
-              aria-label="Nome da setlist"
-              autoComplete="off"
-              value={name}
-              onChange={(event) => change((old) => ({ ...old, name: event.target.value }))}
-              onFocus={(event) => name === DEFAULT_NAME && event.target.select()}
-              onBlur={() => name.trim() === '' && change((old) => ({ ...old, name: DEFAULT_NAME }))}
-            />
+            <h1 ref={title} className="hidden-text" tabIndex={-1}>
+              {nameOf(setlist)}
+            </h1>
+            <div className="bar">
+              <a className="back" href={SETLISTS}>
+                <span aria-hidden="true">‹ </span>Minhas setlists
+              </a>
+              <input
+                className="setlist-name"
+                aria-label="Nome da setlist"
+                autoComplete="off"
+                value={name}
+                onChange={(event) => change((old) => ({ ...old, name: event.target.value }))}
+                onFocus={(event) => name === DEFAULT_NAME && event.target.select()}
+                onBlur={() => name.trim() === '' && change((old) => ({ ...old, name: DEFAULT_NAME }))}
+              />
+            </div>
             {/* data-live-announcer keeps React Aria from hiding it while a popover is open. */}
             <output className="result" aria-label="Resultado do tempo" data-live-announcer="true">
               {result && (
@@ -522,7 +533,7 @@ export function OpenSetlist({ setlist, onChange, isSaved }: Props) {
               Colar lista
             </button>
             {copyButton}
-            <button ref={sheetButton} type="button" className="button main open-sheet" disabled={isEmpty} onClick={() => setIsSheetOpen(true)}>
+            <button ref={sheetButton} type="button" className="button main open-sheet" disabled={isEmpty} onClick={() => openSheet(setlist.id)}>
               Folha de palco
             </button>
           </div>
@@ -546,7 +557,7 @@ export function OpenSetlist({ setlist, onChange, isSaved }: Props) {
           </output>
         </div>
       </div>
-      <StageSheet name={name} songs={inOrder} isOpen={isSheetOpen} onClose={closeSheet} />
+      <StageSheet name={name} songs={inOrder} isOpen={isSheetOpen} onClose={leaveSheet} onClosed={focusSheetButton} />
     </>
   );
 }

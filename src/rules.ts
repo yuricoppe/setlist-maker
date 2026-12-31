@@ -2,7 +2,7 @@
 
 export type Song = { id: string; name: string; duration?: number; note?: string };
 
-export type Setlist = { id: string; name: string; showTime?: number; interval: number; songs: Song[] };
+export type Setlist = { id: string; name: string; showTime?: number; interval: number; /** `2027-01-17` */ date?: string; songs: Song[] };
 
 export type TotalDuration = {
   /** Known durations plus the intervals. Only a minimum while `missing` is above zero. */
@@ -91,7 +91,7 @@ export function setlistText({ name, songs }: { name: string; songs: readonly Omi
     const isSame = read?.name === song.name && read.duration === song.duration && (read.note ?? '') === (song.note ?? '');
     return isSame ? line : `${index + 1}.\u00a0${song.name.replaceAll(' ', '\u00a0')} ${end}`;
   });
-  return [`*${name.trim() || DEFAULT_NAME}*`, ...lines].join('\n');
+  return [`*${nameOf({ name })}*`, ...lines].join('\n');
 }
 
 /** A line whose name would be read wrong, as "Live 4:20": its spaces do not break, up to the real duration. They look the same. */
@@ -206,4 +206,49 @@ export function schedule(songs: readonly Song[], interval: number, showTime: num
 
 function formatMinutes(minutes: number): string {
   return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)}h${String(minutes % 60).padStart(2, '0')}`;
+}
+
+/** The next show first, then the setlists with no date, then the past shows from the latest. `today` is written like a date. */
+export function inShowOrder(setlists: readonly Setlist[], today: string): Setlist[] {
+  const next = setlists.filter(({ date }) => date !== undefined && date >= today);
+  const past = setlists.filter(({ date }) => date !== undefined && date < today);
+  const byDate = (a: Setlist, b: Setlist) => a.date!.localeCompare(b.date!);
+  return [...next.toSorted(byDate), ...setlists.filter(({ date }) => date === undefined), ...past.toSorted((a, b) => byDate(b, a))];
+}
+
+/** For another show: it has no date yet. */
+export function copyOf(setlist: Setlist, id: string): Setlist {
+  return { ...setlist, id, name: `${nameOf(setlist)} (cópia)`, date: undefined };
+}
+
+/** The name is blank while the person is changing it. */
+export const nameOf = ({ name }: Pick<Setlist, 'name'>) => name.trim() || DEFAULT_NAME;
+
+/** Nothing in it would be missed. */
+export const isBlank = ({ name, songs, showTime }: Setlist) => name === DEFAULT_NAME && songs.length === 0 && showTime === undefined;
+
+/** `15 músicas, passa 9 min` */
+export function summary({ songs, interval, showTime }: Setlist): string {
+  if (songs.length === 0) return 'sem músicas';
+  const result = verdict(totalDuration(songs, interval), showTime)?.text;
+  return countSongs(songs.length) + (result ? `, ${result.charAt(0).toLowerCase()}${result.slice(1)}` : '');
+}
+
+const DATE = /^([0-9]{4})-([0-9]{2})-([0-9]{2})$/;
+const daysOf = (date: string) => Date.parse(date) / 86_400_000;
+
+export function isDate(value: unknown): value is string {
+  if (typeof value !== 'string' || !DATE.test(value)) return false;
+  const time = Date.parse(value);
+  // Some days that do not exist, as February 30, are read as another one.
+  return !Number.isNaN(time) && new Date(time).toISOString().startsWith(value);
+}
+
+const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+
+/** `17 jan`, with the year when it is more than half a year away. */
+export function formatDate(date: string, today: string): string {
+  const [, year, month, day] = DATE.exec(date)!;
+  const isFar = Math.abs(daysOf(date) - daysOf(today)) > 183;
+  return `${Number(day)} ${MONTHS[Number(month) - 1]}${isFar ? ` ${year}` : ''}`;
 }

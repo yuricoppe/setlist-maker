@@ -43,3 +43,7 @@ _Evitar_: impressão, PDF
 **Conferência**:
 O passo entre colar uma lista e as **Músicas** entrarem na **Setlist**, em que a pessoa vê o que foi encontrado.
 _Evitar_: importação, revisão
+
+**Minhas setlists**:
+A tela com todas as **Setlists** guardadas neste aparelho.
+_Evitar_: biblioteca, histórico
